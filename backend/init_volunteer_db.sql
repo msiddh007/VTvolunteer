@@ -1,0 +1,53 @@
+-- =====================================
+-- Step 1: Create the database (optional)
+-- =====================================
+CREATE DATABASE volunteer_db;
+
+-- Connect to the new database
+\c volunteer_db;
+
+-- =====================================
+-- Step 2: Create the Students Table
+-- =====================================
+CREATE TABLE students (
+    student_id SERIAL PRIMARY KEY,      
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    email VARCHAR(100) UNIQUE,
+    phone VARCHAR(15),
+    grade_level INT,                    
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- =====================================
+-- Step 3: Create the Supervisors Table
+-- =====================================
+-- (placeholder for future user system)
+CREATE TABLE supervisors (
+    supervisor_id SERIAL PRIMARY KEY,
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    email VARCHAR(100) UNIQUE,
+    phone VARCHAR(15),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- =====================================
+-- Step 4: Create the Volunteer Hours Table
+-- =====================================
+CREATE TABLE volunteer_hours (
+    log_id SERIAL PRIMARY KEY,               
+    student_id INT NOT NULL,                 
+    supervisor_id INT,                       -- optional link to supervisor
+    activity VARCHAR(100) NOT NULL,          
+    organization VARCHAR(100),               
+    hours DECIMAL(5,2) NOT NULL,             
+    date DATE NOT NULL,                      
+    notes TEXT,                              
+    verified BOOLEAN DEFAULT FALSE,          
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES students(student_id)
+        ON DELETE CASCADE,
+    FOREIGN KEY (supervisor_id) REFERENCES supervisors(supervisor_id)
+        ON DELETE SET NULL   -- if a supervisor is deleted, log keeps record
+);
