@@ -16,6 +16,7 @@ export default function StudentDashboard() {
     totalHours: entries.reduce((sum, entry) => sum + entry.hours, 0),
     pendingHours: entries.filter(e => e.status === 'pending').reduce((sum, e) => sum + e.hours, 0),
     approvedHours: entries.filter(e => e.status === 'approved').reduce((sum, e) => sum + e.hours, 0),
+    rejectedHours: entries.filter(e => e.status === 'rejected').reduce((sum, e) => sum + e.hours, 0),
     rejectedEntries: entries.filter(e => e.status === 'rejected').length,
   };
 
