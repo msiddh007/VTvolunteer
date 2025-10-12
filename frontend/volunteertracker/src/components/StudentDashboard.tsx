@@ -11,28 +11,62 @@ export default function StudentDashboard() {
     hours: '',
     date: '',
   });
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const stats: StudentStats = {
     totalHours: entries.reduce((sum, entry) => sum + entry.hours, 0),
     pendingHours: entries.filter(e => e.status === 'pending').reduce((sum, e) => sum + e.hours, 0),
     approvedHours: entries.filter(e => e.status === 'approved').reduce((sum, e) => sum + e.hours, 0),
+    rejectedHours: entries.filter(e => e.status === 'rejected').reduce((sum, e) => sum + e.hours, 0),
     rejectedEntries: entries.filter(e => e.status === 'rejected').length,
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const newEntry: VolunteerEntry = {
-      id: Date.now().toString(),
-      studentId: 'student-1',
-      studentName: 'Current Student',
-      organization: formData.organization,
-      description: formData.description,
-      hours: parseFloat(formData.hours),
-      date: formData.date,
-      status: 'pending',
-    };
-    setEntries([...entries, newEntry]);
+    
+    if (editingId) {
+      // Update existing entry
+      setEntries(entries.map(entry =>
+        entry.id === editingId
+          ? { ...entry, organization: formData.organization, description: formData.description, hours: parseFloat(formData.hours), date: formData.date }
+          : entry
+      ));
+      setEditingId(null);
+    } else {
+      // Create new entry
+      const newEntry: VolunteerEntry = {
+        id: Date.now().toString(),
+        studentId: 'student-1',
+        studentName: 'Current Student',
+        organization: formData.organization,
+        description: formData.description,
+        hours: parseFloat(formData.hours),
+        date: formData.date,
+        status: 'pending',
+      };
+      setEntries([...entries, newEntry]);
+    }
+    
     setFormData({ organization: '', description: '', hours: '', date: '' });
+  };
+
+  const handleEdit = (entry: VolunteerEntry) => {
+    setFormData({
+      organization: entry.organization,
+      description: entry.description,
+      hours: entry.hours.toString(),
+      date: entry.date,
+    });
+    setEditingId(entry.id);
+  };
+
+  const handleDelete = (entryId: string) => {
+    setEntries(entries.filter(entry => entry.id !== entryId));
+  };
+
+  const handleCancelEdit = () => {
+    setFormData({ organization: '', description: '', hours: '', date: '' });
+    setEditingId(null);
   };
 
   return (
@@ -61,7 +95,9 @@ export default function StudentDashboard() {
 
       {/* Add Entry Form */}
       <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow mb-8">
-        <h2 className="text-xl font-semibold mb-4">Log Volunteer Hours</h2>
+        <h2 className="text-xl font-semibold mb-4">
+          {editingId ? 'Edit Volunteer Hours' : 'Log Volunteer Hours'}
+        </h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium mb-1">Organization</label>
@@ -106,12 +142,23 @@ export default function StudentDashboard() {
               />
             </div>
           </div>
-          <button
-            type="submit"
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md font-medium"
-          >
-            Submit Entry
-          </button>
+          <div className="flex gap-3">
+            <button
+              type="submit"
+              className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md font-medium"
+            >
+              {editingId ? 'Update Entry' : 'Submit Entry'}
+            </button>
+            {editingId && (
+              <button
+                type="button"
+                onClick={handleCancelEdit}
+                className="px-6 bg-gray-500 hover:bg-gray-600 text-white py-2 rounded-md font-medium"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
         </form>
       </div>
 
@@ -146,6 +193,22 @@ export default function StudentDashboard() {
                     Note: {entry.notes}
                   </p>
                 )}
+                
+                {/* Edit and Delete Buttons */}
+                <div className="flex gap-2 mt-3">
+                  <button
+                    onClick={() => handleEdit(entry)}
+                    className="px-3 py-1 bg-blue-500 hover:bg-blue-600 text-white text-sm rounded-md"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => handleDelete(entry.id)}
+                    className="px-3 py-1 bg-red-500 hover:bg-red-600 text-white text-sm rounded-md"
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
             ))}
           </div>
