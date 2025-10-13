@@ -1,10 +1,13 @@
+/* Import Tailwind CSS base styles */
 @import "tailwindcss";
 
+/* Define default light theme colors */
 :root {
   --background: #ffffff;
   --foreground: #171717;
 }
 
+/* Link custom variables to Tailwind theme values */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -12,6 +15,7 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* Apply dark mode color scheme */
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
@@ -19,6 +23,7 @@
   }
 }
 
+/* Set base page styles */
 body {
   background: var(--background);
   color: var(--foreground);
