@@ -10,13 +10,13 @@ CREATE DATABASE volunteer_db;
 -- Step 2: Create the Students Table
 -- =====================================
 CREATE TABLE students (
-    student_id SERIAL PRIMARY KEY,      
-    first_name VARCHAR(50) NOT NULL,
-    last_name VARCHAR(50) NOT NULL,
-    email VARCHAR(100) UNIQUE,
-    phone VARCHAR(15),
+    student_id SERIAL PRIMARY KEY,       -- Auto-incrementing supervisor ID
+    first_name VARCHAR(50) NOT NULL,     -- Supervisor's first name
+    last_name VARCHAR(50) NOT NULL,      -- Supervisor's last name
+    email VARCHAR(100) UNIQUE,           -- Unique supervisor email
+    phone VARCHAR(15),                   -- Supervisor's contact number
     grade_level INT,                    
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP         
 );
 
 -- =====================================
@@ -36,8 +36,8 @@ CREATE TABLE supervisors (
 -- Step 4: Create the Volunteer Hours Table
 -- =====================================
 CREATE TABLE volunteer_hours (
-    log_id SERIAL PRIMARY KEY,               
-    student_id INT NOT NULL,                 
+    log_id SERIAL PRIMARY KEY,              -- Unique ID for each volunteer log        
+    student_id INT NOT NULL,                 -- Links to the student who performed the activity     
     supervisor_id INT,                       -- optional link to supervisor
     activity VARCHAR(100) NOT NULL,          
     organization VARCHAR(100),               
