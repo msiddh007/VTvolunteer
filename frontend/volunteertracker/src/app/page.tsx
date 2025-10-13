@@ -2,14 +2,30 @@
 
 import { useState } from 'react';
 import StudentDashboard from '@/components/StudentDashboard';
+import StudentLogin from '@/components/StudentLogin';
 import TeacherDashboard from '@/components/TeacherDashboard';
 import SchoolDashboard from '@/components/SchoolDashboard';
 import { UserRole } from '@/types';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function Home() {
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
+  const { isAuthenticated, login } = useAuth();
 
-  if (selectedRole === 'student') {
+  // Show student login if student role selected but not authenticated
+  if (selectedRole === 'student' && !isAuthenticated) {
+    return (
+      <StudentLogin
+        onLoginSuccess={(studentData) => {
+          login(studentData);
+        }}
+        onBack={() => setSelectedRole(null)}
+      />
+    );
+  }
+
+  // Show student dashboard if authenticated
+  if (selectedRole === 'student' && isAuthenticated) {
     return <StudentDashboard />;
   }
 
