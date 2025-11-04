@@ -2,18 +2,41 @@
 
 import { useState } from 'react';
 import StudentDashboard from '@/components/StudentDashboard';
+import StudentLogin from '@/components/StudentLogin';
 import TeacherDashboard from '@/components/TeacherDashboard';
 import SchoolDashboard from '@/components/SchoolDashboard';
 import { UserRole } from '@/types';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function Home() {
   // Track which user role is selected (student, teacher, or school)
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
+  const { isAuthenticated, login } = useAuth();
 
-  // Render dashboard based on selected role
-  if (selectedRole === 'student') return <StudentDashboard />;
-  if (selectedRole === 'teacher') return <TeacherDashboard />;
-  if (selectedRole === 'school') return <SchoolDashboard />;
+  // Show student login if student role selected but not authenticated
+  if (selectedRole === 'student' && !isAuthenticated) {
+    return (
+      <StudentLogin
+        onLoginSuccess={(studentData) => {
+          login(studentData);
+        }}
+        onBack={() => setSelectedRole(null)}
+      />
+    );
+  }
+
+  // Show student dashboard if authenticated
+  if (selectedRole === 'student' && isAuthenticated) {
+    return <StudentDashboard />;
+  }
+
+  if (selectedRole === 'teacher') {
+    return <TeacherDashboard />;
+  }
+
+  if (selectedRole === 'school') {
+    return <SchoolDashboard />;
+  }
 
   // Default landing page with role selection buttons
   return (

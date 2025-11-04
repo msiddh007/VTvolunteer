@@ -2,8 +2,10 @@
 
 import { useState } from 'react';
 import { VolunteerEntry, StudentStats } from '@/types';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function StudentDashboard() {
+  const { student, logout } = useAuth();
   const [entries, setEntries] = useState<VolunteerEntry[]>([]);
   const [formData, setFormData] = useState({
     organization: '',
@@ -36,8 +38,8 @@ export default function StudentDashboard() {
       // Create new entry
       const newEntry: VolunteerEntry = {
         id: Date.now().toString(),
-        studentId: 'student-1',
-        studentName: 'Current Student',
+        studentId: student?.id || 'unknown',
+        studentName: student?.name || 'Unknown Student',
         organization: formData.organization,
         description: formData.description,
         hours: parseFloat(formData.hours),
@@ -71,7 +73,23 @@ export default function StudentDashboard() {
 
   return (
     <div className="max-w-6xl mx-auto p-6">
-      <h1 className="text-3xl font-bold mb-8">Student Dashboard</h1>
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-3xl font-bold">Student Dashboard</h1>
+          <p className="text-gray-600 dark:text-gray-400 mt-1">
+            Welcome, {student?.name || 'Student'}!
+          </p>
+        </div>
+        <button
+          onClick={() => {
+            logout();
+            window.location.reload(); // Refresh to return to role selection
+          }}
+          className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg font-medium transition-colors duration-200"
+        >
+          Logout
+        </button>
+      </div>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
