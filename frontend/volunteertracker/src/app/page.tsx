@@ -9,6 +9,7 @@ import { UserRole } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function Home() {
+  // Track which user role is selected (student, teacher, or school)
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
   const { isAuthenticated, login } = useAuth();
 
@@ -37,9 +38,11 @@ export default function Home() {
     return <SchoolDashboard />;
   }
 
+  // Default landing page with role selection buttons
   return (
     <div className="min-h-screen flex items-center justify-center p-8 bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
       <div className="max-w-4xl w-full">
+        {/* Page header */}
         <div className="text-center mb-12">
           <h1 className="text-5xl font-bold mb-4 text-gray-900 dark:text-white">
             Volunteer Hour Tracker
@@ -49,7 +52,9 @@ export default function Home() {
           </p>
         </div>
 
+        {/* Role selection cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* Student option */}
           <button
             onClick={() => setSelectedRole('student')}
             className="group bg-white dark:bg-gray-800 p-8 rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1"
@@ -64,6 +69,7 @@ export default function Home() {
             </div>
           </button>
 
+          {/* Teacher option */}
           <button
             onClick={() => setSelectedRole('teacher')}
             className="group bg-white dark:bg-gray-800 p-8 rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1"
@@ -78,6 +84,7 @@ export default function Home() {
             </div>
           </button>
 
+          {/* School Admin option */}
           <button
             onClick={() => setSelectedRole('school')}
             className="group bg-white dark:bg-gray-800 p-8 rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1"
@@ -93,6 +100,7 @@ export default function Home() {
           </button>
         </div>
 
+        {/* Footer note */}
         <div className="mt-12 text-center text-sm text-gray-500 dark:text-gray-400">
           <p>Demo Application - Select a role to get started</p>
         </div>
