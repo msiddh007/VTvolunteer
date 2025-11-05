@@ -81,8 +81,9 @@ export default function SchoolDashboard() {
   }).sort((a, b) => b.approvedHours - a.approvedHours);
 
   return (
-    <div className="max-w-7xl mx-auto p-6" style={{ minHeight: '100vh', backgroundColor: '#fef0f5' }}>
-      <h1 className="text-3xl font-bold mb-8" style={{ color: '#861F41' }}>School Admin Dashboard</h1>
+    <div style={{ minHeight: '100vh', backgroundColor: '#fef0f5', width: '100vw', position: 'absolute', left: 0, top: 0, overflowX: 'hidden' }}>
+      <div className="max-w-7xl mx-auto p-6">
+        <h1 className="text-3xl font-bold mb-8" style={{ color: '#861F41' }}>School Admin Dashboard</h1>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
@@ -131,8 +132,8 @@ export default function SchoolDashboard() {
               {studentSummaries.slice(0, 5).map((student, index) => (
                 <div key={student.id} className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <span className="text-lg font-bold text-gray-400">#{index + 1}</span>
-                    <span className="font-medium">{student.name}</span>
+                    <span className="text-lg font-bold" style={{ color: '#75787b' }}>#{index + 1}</span>
+                    <span className="font-medium" style={{ color: '#000000' }}>{student.name}</span>
                   </div>
                   <span className="font-semibold" style={{ color: '#861F41' }}>
                     {student.approvedHours} hours
@@ -147,11 +148,11 @@ export default function SchoolDashboard() {
             <div className="space-y-3">
               {entries.slice(0, 5).map((entry) => (
                 <div key={entry.id} className="border-l-4 pl-3 py-1" style={{ borderColor: '#E5751F' }}>
-                  <div className="font-medium">{entry.studentName}</div>
-                  <div className="text-sm text-gray-600 dark:text-gray-400">
+                  <div className="font-medium" style={{ color: '#000000' }}>{entry.studentName}</div>
+                  <div className="text-sm" style={{ color: '#000000' }}>
                     {entry.hours} hours at {entry.organization}
                   </div>
-                  <div className="text-xs text-gray-500">
+                  <div className="text-xs" style={{ color: '#75787b' }}>
                     {new Date(entry.date).toLocaleDateString()}
                   </div>
                 </div>
@@ -181,15 +182,15 @@ export default function SchoolDashboard() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+            <tbody className="divide-y divide-gray-200">
               {studentSummaries.map((student) => (
-                <tr key={student.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                  <td className="px-6 py-4 whitespace-nowrap font-medium">{student.name}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">{student.totalHours}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-green-600 dark:text-green-400">
+                <tr key={student.id} className="hover:bg-gray-50">
+                  <td className="px-6 py-4 whitespace-nowrap font-medium" style={{ color: '#000000' }}>{student.name}</td>
+                  <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#000000' }}>{student.totalHours}</td>
+                  <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#22c55e' }}>
                     {student.approvedHours}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-yellow-600 dark:text-yellow-400">
+                  <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#eab308' }}>
                     {student.pendingHours}
                   </td>
                 </tr>
@@ -225,25 +226,25 @@ export default function SchoolDashboard() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+            <tbody className="divide-y divide-gray-200">
               {entries.map((entry) => (
-                <tr key={entry.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                  <td className="px-6 py-4 whitespace-nowrap font-medium">{entry.studentName}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">{entry.organization}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">{entry.hours}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                <tr key={entry.id} className="hover:bg-gray-50">
+                  <td className="px-6 py-4 whitespace-nowrap font-medium" style={{ color: '#000000' }}>{entry.studentName}</td>
+                  <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#000000' }}>{entry.organization}</td>
+                  <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#000000' }}>{entry.hours}</td>
+                  <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#000000' }}>
                     {new Date(entry.date).toLocaleDateString()}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      entry.status === 'approved' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' :
-                      entry.status === 'rejected' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' :
-                      'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400'
+                      entry.status === 'approved' ? 'bg-green-500 text-white' :
+                      entry.status === 'rejected' ? 'bg-red-500 text-white' :
+                      'bg-yellow-500 text-white'
                     }`}>
                       {entry.status}
                     </span>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm" style={{ color: '#000000' }}>
                     {entry.verifiedBy || '-'}
                   </td>
                 </tr>
@@ -252,6 +253,7 @@ export default function SchoolDashboard() {
           </table>
         </div>
       )}
+      </div>
     </div>
   );
 }

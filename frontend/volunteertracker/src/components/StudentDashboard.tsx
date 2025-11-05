@@ -72,26 +72,28 @@ export default function StudentDashboard() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto p-6" style={{ minHeight: '100vh', backgroundColor: '#fef5f0' }}>
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-3xl font-bold" style={{ color: '#861F41' }}>Student Dashboard</h1>
-          <p className="mt-1" style={{ color: '#75787b' }}>
-            Welcome, {student?.name || 'Student'}!
-          </p>
+    <div style={{ minHeight: '100vh', backgroundColor: '#fef5f0', width: '100vw', position: 'absolute', left: 0, top: 0, overflowX: 'hidden' }}>
+      <div className="max-w-6xl mx-auto p-6">
+        <div className="flex justify-between items-center mb-8">
+          <div>
+            <h1 className="text-3xl font-bold" style={{ color: '#861F41' }}>Student Dashboard</h1>
+            <p className="mt-1" style={{ color: '#000000' }}>
+              Welcome, {student?.name || 'Student'}!
+            </p>
+          </div>
+          <button
+            onClick={() => {
+              logout();
+              window.location.reload(); // Refresh to return to role selection
+            }}
+            className="px-4 py-2 text-white rounded-lg font-medium transition-colors duration-200"
+            style={{ backgroundColor: '#E5751F' }}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#c96418'}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#E5751F'}
+          >
+            Logout
+          </button>
         </div>
-        <button
-          onClick={() => {
-            logout();
-            window.location.reload(); // Refresh to return to role selection
-          }}
-          className="px-4 py-2 text-white rounded-lg font-medium transition-colors duration-200"
-          style={{ backgroundColor: '#E5751F' }}
-          onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#c96418'}
-          onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#E5751F'}
-        >
-          Logout
-        </button>
       </div>
 
       {/* Stats Cards */}
@@ -121,44 +123,48 @@ export default function StudentDashboard() {
         </h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Organization</label>
+            <label className="block text-sm font-medium mb-1" style={{ color: '#000000' }}>Organization</label>
             <input
               type="text"
               value={formData.organization}
               onChange={(e) => setFormData({ ...formData, organization: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white"
+              style={{ color: '#000000' }}
               required
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Description</label>
+            <label className="block text-sm font-medium mb-1" style={{ color: '#000000' }}>Description</label>
             <textarea
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white"
+              style={{ color: '#000000' }}
               rows={3}
               required
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium mb-1">Hours</label>
+              <label className="block text-sm font-medium mb-1" style={{ color: '#000000' }}>Hours</label>
               <input
                 type="number"
                 step="0.5"
                 value={formData.hours}
                 onChange={(e) => setFormData({ ...formData, hours: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white"
+                style={{ color: '#000000' }}
                 required
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">Date</label>
+              <label className="block text-sm font-medium mb-1" style={{ color: '#000000' }}>Date</label>
               <input
                 type="date"
                 value={formData.date}
                 onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white"
+                style={{ color: '#000000' }}
                 required
               />
             </div>
@@ -193,30 +199,30 @@ export default function StudentDashboard() {
       <div className="p-6 rounded-lg shadow-lg" style={{ backgroundColor: '#ffffff', borderLeft: '4px solid #E5751F' }}>
         <h2 className="text-xl font-semibold mb-4" style={{ color: '#E5751F' }}>My Volunteer Entries</h2>
         {entries.length === 0 ? (
-          <p className="text-gray-500">No entries yet. Add your first volunteer hours above!</p>
+          <p style={{ color: '#000000' }}>No entries yet. Add your first volunteer hours above!</p>
         ) : (
           <div className="space-y-3">
             {entries.map((entry) => (
-              <div key={entry.id} className="border border-gray-200 dark:border-gray-700 p-4 rounded-md">
+              <div key={entry.id} className="border border-gray-200 p-4 rounded-md">
                 <div className="flex justify-between items-start mb-2">
                   <div>
-                    <h3 className="font-semibold">{entry.organization}</h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">{entry.description}</p>
+                    <h3 className="font-semibold" style={{ color: '#000000' }}>{entry.organization}</h3>
+                    <p className="text-sm" style={{ color: '#000000' }}>{entry.description}</p>
                   </div>
                   <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                    entry.status === 'approved' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' :
-                    entry.status === 'rejected' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' :
-                    'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400'
+                    entry.status === 'approved' ? 'bg-green-500 text-white' :
+                    entry.status === 'rejected' ? 'bg-red-500 text-white' :
+                    'bg-yellow-500 text-white'
                   }`}>
                     {entry.status.charAt(0).toUpperCase() + entry.status.slice(1)}
                   </span>
                 </div>
-                <div className="flex gap-4 text-sm text-gray-600 dark:text-gray-400">
+                <div className="flex gap-4 text-sm" style={{ color: '#000000' }}>
                   <span>{entry.hours} hours</span>
                   <span>{new Date(entry.date).toLocaleDateString()}</span>
                 </div>
                 {entry.notes && (
-                  <p className="mt-2 text-sm text-gray-600 dark:text-gray-400 italic">
+                  <p className="mt-2 text-sm italic" style={{ color: '#000000' }}>
                     Note: {entry.notes}
                   </p>
                 )}

@@ -55,30 +55,30 @@ export default function StudentLogin({ onLoginSuccess, onBack }: StudentLoginPro
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
-              <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+              <label className="block text-sm font-medium mb-2" style={{ color: '#000000' }}>
                 Email Address
               </label>
               <input
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:border-transparent"
-                style={{ '--tw-ring-color': '#861F41' } as React.CSSProperties}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:border-transparent"
+                style={{ color: '#000000', '--tw-ring-color': '#861F41' } as React.CSSProperties}
                 placeholder="student@example.com"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+              <label className="block text-sm font-medium mb-2" style={{ color: '#000000' }}>
                 Password
               </label>
               <input
                 type="password"
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:border-transparent"
-                style={{ '--tw-ring-color': '#861F41' } as React.CSSProperties}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:border-transparent"
+                style={{ color: '#000000', '--tw-ring-color': '#861F41' } as React.CSSProperties}
                 placeholder="Enter your password"
                 required
               />
@@ -112,8 +112,8 @@ export default function StudentLogin({ onLoginSuccess, onBack }: StudentLoginPro
             </button>
           </div>
 
-          <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
-            <p className="text-xs text-center text-gray-500 dark:text-gray-400">
+          <div className="mt-6 pt-6 border-t border-gray-200">
+            <p className="text-xs text-center" style={{ color: '#75787b' }}>
               Demo Mode: Use any email and password to login
             </p>
           </div>
