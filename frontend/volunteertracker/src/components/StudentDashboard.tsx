@@ -2,7 +2,6 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { VolunteerEntry, StudentStats } from '@/types';
-import { useAuth } from '@/contexts/AuthContext';
 
 const STORAGE_KEY = 'volunteerTrackerData';
 const MOCK_DATA: VolunteerEntry[] = [
@@ -192,6 +191,7 @@ export default function StudentDashboard() {
   
   const [lastBackup, setLastBackup] = useState<Date | null>(null);
   const [showBackupNotification, setShowBackupNotification] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   
   // Filter state
   const [filters, setFilters] = useState({
@@ -311,8 +311,8 @@ export default function StudentDashboard() {
       // Create new entry
       const newEntry: VolunteerEntry = {
         id: Date.now().toString(),
-        studentId: student?.id || 'unknown',
-        studentName: student?.name || 'Unknown Student',
+        studentId: 'student-1',
+        studentName: 'Current Student',
         organization: formData.organization,
         description: formData.description,
         hours: parseFloat(formData.hours),
@@ -331,6 +331,27 @@ export default function StudentDashboard() {
       dateFrom: '',
       dateTo: '',
     });
+  };
+
+  const handleEdit = (entry: VolunteerEntry) => {
+    setEditingId(entry.id);
+    setFormData({
+      organization: entry.organization,
+      description: entry.description,
+      hours: entry.hours.toString(),
+      date: entry.date,
+    });
+  };
+
+  const handleCancelEdit = () => {
+    setEditingId(null);
+    setFormData({ organization: '', description: '', hours: '', date: '' });
+  };
+
+  const handleDelete = (id: string) => {
+    if (confirm('Are you sure you want to delete this entry?')) {
+      setEntries(entries.filter(entry => entry.id !== id));
+    }
   };
 
   const hasActiveFilters = filters.organization || filters.dateFrom || filters.dateTo;

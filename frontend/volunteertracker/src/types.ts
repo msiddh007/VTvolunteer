@@ -19,4 +19,4 @@ export interface StudentStats {
   rejectedEntries: number;
 }
 
-
+export type UserRole = 'student' | 'teacher' | 'school';
