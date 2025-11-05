@@ -1,10 +1,10 @@
 -- =====================================
 -- Step 1: Create the database (optional)
 -- =====================================
-CREATE DATABASE volunteer_db;
+CREATE DATABASE volunteerdb;
 
 -- Connect to the new database
-\c volunteer_db;
+\c volunteerdb;
 
 -- =====================================
 -- Step 2: Create the Students Table

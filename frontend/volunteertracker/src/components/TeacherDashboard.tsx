@@ -34,7 +34,7 @@ export default function TeacherDashboard() {
     setError(null);
 
     try {
-      const resp = await fetch('/api/teacher/entries/route', {
+      const resp = await fetch('/api/teacher/entries', {
         method: 'GET',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin', // include cookies if using session auth
@@ -75,7 +75,7 @@ export default function TeacherDashboard() {
     setProcessing(prev => ({ ...prev, [entryId]: true }));
 
     try {
-      const resp = await fetch('/api/verify-log', {
+      const resp = await fetch('/api/teacher/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
@@ -111,7 +111,7 @@ export default function TeacherDashboard() {
     const noteText = notes[entryId] ?? 'Entry rejected';
 
     try {
-      const resp = await fetch('/api/verify-log', {
+      const resp = await fetch('/api/teacher/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
@@ -140,14 +140,28 @@ export default function TeacherDashboard() {
     }
   };
 
-  const filteredEntries = entries.filter(entry =>
-    filter === 'all' ? true : entry.status === filter
-  );
+  // Utility to detect "rejected" token inside notes (case-insensitive)
+  const notesContainRejected = (entry: VolunteerEntry) =>
+    (entry.notes || '').toLowerCase().includes('rejected');
+
+  const filteredEntries = entries.filter(entry => {
+    if (filter === 'all') return true;
+    if (filter === 'rejected') {
+      // Consider an entry rejected either if its status === 'rejected' OR its notes contain "rejected"
+      return entry.status === 'rejected' || notesContainRejected(entry);
+    }
+    // pending/approved filters still follow the explicit status (pending should exclude notes-marked-as-rejected)
+    if (filter === 'pending') {
+      return entry.status === 'pending' && !notesContainRejected(entry);
+    }
+    return entry.status === filter;
+  });
 
   const stats = {
-    pending: entries.filter(e => e.status === 'pending').length,
+    // Align counts with the filtering logic:
+    pending: entries.filter(e => e.status === 'pending' && !notesContainRejected(e)).length,
     approved: entries.filter(e => e.status === 'approved').length,
-    rejected: entries.filter(e => e.status === 'rejected').length,
+    rejected: entries.filter(e => e.status === 'rejected' || notesContainRejected(e)).length,
   };
 
   return (
@@ -223,7 +237,7 @@ export default function TeacherDashboard() {
                   </div>
                   <span className={`px-3 py-1 rounded-full text-sm font-medium ${
                     entry.status === 'approved' ? 'bg-green-500 text-white' :
-                    entry.status === 'rejected' ? 'bg-red-500 text-white' :
+                    entry.status === 'rejected' || notesContainRejected(entry) ? 'bg-red-500 text-white' :
                     'bg-yellow-500 text-white'
                   }`}>
                     {entry.status.charAt(0).toUpperCase() + entry.status.slice(1)}

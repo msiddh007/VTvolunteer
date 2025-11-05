@@ -14,22 +14,10 @@ from psycopg2 import sql
 logger = logging.getLogger(__name__)
 
 
-@csrf_exempt
 @require_POST
+@csrf_exempt  # remove this if you handle CSRF tokens properly from the frontend
 def verify_volunteer_log(request):
-    """
-    Accepts a POST request with JSON body containing:
-      - "log_id": primary key of the VolunteerHours row to modify
-      - "status": either "approved" or "rejected"
-
-    Behaviour:
-      - If status == "approved": set the model's verified field to TRUE for that row.
-      - If status == "rejected": append the literal string "rejected " to the notes field for that row.
-
-    This function uses psycopg2 to run parameterized SQL against the same database configured
-    in Django settings.DATABASES['default'].
-    """
-    # Require JSON body
+    # Ensure JSON body
     if not request.content_type or "application/json" not in request.content_type:
         return HttpResponseBadRequest("Expected 'application/json' content type")
 
@@ -38,7 +26,6 @@ def verify_volunteer_log(request):
     except (ValueError, json.JSONDecodeError):
         return HttpResponseBadRequest("Invalid JSON body")
 
-    # Accept several possible key names for status for flexibility
     log_id = payload.get("log_id")
     status = payload.get("status") or payload.get("verification") or payload.get("verification_status")
 
@@ -46,7 +33,6 @@ def verify_volunteer_log(request):
         return HttpResponseBadRequest("Missing required field: log_id")
     if not isinstance(log_id, int) and not (isinstance(log_id, str) and log_id.isdigit()):
         return HttpResponseBadRequest("log_id must be an integer or numeric string")
-    # normalize to int
     log_id = int(log_id)
 
     if status is None:
@@ -55,74 +41,32 @@ def verify_volunteer_log(request):
     if status not in ("approved", "rejected"):
         return HttpResponseBadRequest("status must be either 'approved' or 'rejected'")
 
-    # Get table and column names from the model metadata (safe)
-    table_name = VolunteerHours._meta.db_table
-    pk_col = VolunteerHours._meta.pk.column
-    # assume fields exist; using _meta.get_field to find actual column names
     try:
-        notes_col = VolunteerHours._meta.get_field("notes").column
-    except Exception:
-        return HttpResponseBadRequest("VolunteerHours model does not have a 'notes' field")
-    try:
-        verified_col = VolunteerHours._meta.get_field("verified").column
-    except Exception:
-        return HttpResponseBadRequest("VolunteerHours model does not have a 'verified' field")
+        if status == "approved":
+            updated = VolunteerHours.objects.filter(pk=log_id).update(verified=True)
+        else:  # rejected
+            # Use F to append without race conditions (NULL-safe via Coalesce in DB if needed)
+            # If notes can be NULL, F('notes') + 'rejected ' may produce NULL behavior on some DBs;
+            # Django will translate addition into SQL string concatenation for supported DB backends.
+            # If you need to guard against NULL in notes, do a conditional update:
+            obj = VolunteerHours.objects.filter(pk=log_id)
+            # Preferred: perform DB-level concatenation using Coalesce via Func if needed.
+            # Simpler: load, modify, save (safe for single-row edits):
+            if obj.exists():
+                vh = obj.first()
+                vh.notes = (vh.notes or "") + "rejected "
+                vh.save(update_fields=["notes"])
+                updated = 1
+            else:
+                updated = 0
 
-    # Build queries using psycopg2.sql to safely inject identifiers
-    if status == "approved":
-        query = sql.SQL(
-            "UPDATE {table} SET {verified} = TRUE WHERE {pk} = %s"
-        ).format(
-            table=sql.Identifier(table_name),
-            verified=sql.Identifier(verified_col),
-            pk=sql.Identifier(pk_col),
-        )
-        params = (log_id,)
-    else:  # rejected
-        # append the exact string "rejected " to notes (with trailing space)
-        query = sql.SQL(
-            "UPDATE {table} SET {notes} = COALESCE({notes}, '') || %s WHERE {pk} = %s"
-        ).format(
-            table=sql.Identifier(table_name),
-            notes=sql.Identifier(notes_col),
-            pk=sql.Identifier(pk_col),
-        )
-        params = ("rejected ", log_id)
-
-    # Connect to the database using settings.DATABASES['default']
-    db_conf = settings.DATABASES.get("default") or {}
-    conn = None
-    try:
-        conn = psycopg2.connect(
-            dbname=db_conf.get("NAME"),
-            user=db_conf.get("USER"),
-            password=db_conf.get("PASSWORD"),
-            host=db_conf.get("HOST") or None,
-            port=db_conf.get("PORT") or None,
-            # you can include additional options here if needed (sslmode, etc.)
-        )
-        with conn:
-            with conn.cursor() as cur:
-                cur.execute(query, params)
-                rowcount = cur.rowcount
-
-        if rowcount == 0:
+        if updated == 0:
             return JsonResponse({"success": False, "error": "No record updated (log_id not found)"}, status=404)
 
-        return JsonResponse({"success": True, "updated_rows": rowcount})
-
-    except psycopg2.Error as e:
-        logger.exception("Database error while updating VolunteerHours")
-        return JsonResponse({"success": False, "error": "database error", "detail": str(e)}, status=500)
+        return JsonResponse({"success": True, "updated_rows": updated})
     except Exception as e:
-        logger.exception("Unexpected error in verify_volunteer_log")
+        # log exception in your real code; don't expose internal errors in production
         return JsonResponse({"success": False, "error": "unexpected error", "detail": str(e)}, status=500)
-    finally:
-        if conn:
-            try:
-                conn.close()
-            except Exception:
-                pass
 
 @require_GET
 def teacher_entries(request):

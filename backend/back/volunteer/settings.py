@@ -143,3 +143,5 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",  # Vite (optional; safe for dev)
     "http://localhost:3000",  # CRA/Next (optional)
 ]
+
+CSRF_TRUSTED_ORIGINS = ['http://localhost:3000']

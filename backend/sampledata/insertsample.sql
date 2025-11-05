@@ -1,5 +1,5 @@
 -- Connect to the database
-\c volunteer_db
+\c volunteerdb
 
 -- Step 1: Capture the current working directory where the script is
 \set cwd `cd`

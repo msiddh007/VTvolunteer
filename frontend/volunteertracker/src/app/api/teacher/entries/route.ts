@@ -1,45 +1,25 @@
-import type { NextApiRequest, NextApiResponse } from "next";
+import { NextResponse } from 'next/server';
 
-const DJANGO_URL = process.env.DJANGO_API_URL; 
+const DJANGO_URL = process.env.DJANGO_URL ?? 'http://localhost:8000';
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== "GET") {
-    res.setHeader("Allow", "GET");
-    return res.status(405).json({ success: false, error: "Method Not Allowed" });
+export async function GET(req: Request) {
+  const upstream = `${DJANGO_URL.replace(/\/$/, '')}/api/teacher/entries/`;
+  const r = await fetch(upstream, {
+    headers: { cookie: req.headers.get('cookie') ?? '' },
+    cache: 'no-store',
+  });
+
+  if (!r.ok) {
+    const text = await r.text().catch(() => '');
+    return NextResponse.json({ error: 'Upstream error', body: text }, { status: 502 });
   }
 
-  if (!DJANGO_URL) {
-    return res.status(500).json({ success: false, error: "Server misconfiguration: DJANGO_API_URL not set" });
-  }
+  const raw = await r.json().catch(() => ({}));
+  const list = Array.isArray(raw) ? raw
+             : Array.isArray(raw?.entries) ? raw.entries
+             : Array.isArray(raw?.results) ? raw.results
+             : Array.isArray(raw?.data) ? raw.data
+             : [];
 
-  try {
-    const forwardHeaders: Record<string, string> = {
-      "Content-Type": "application/json",
-    };
-
-    // Forward authorization / cookies if present so Django can authenticate the request
-    if (req.headers.authorization) forwardHeaders.Authorization = req.headers.authorization;
-    if (req.headers.cookie) forwardHeaders.Cookie = req.headers.cookie;
-
-    // Adjust the Django path to match your API. This assumes Django exposes a GET endpoint at:
-    //    /api/volunteer-entries/
-    // which returns a JSON array of volunteer entries.
-    const djangoResp = await fetch(`${DJANGO_URL.replace(/\/$/, "")}/api/volunteer-entries/`, {
-      method: "GET",
-      headers: forwardHeaders,
-    });
-
-    const text = await djangoResp.text();
-    let data: any;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = { raw: text };
-    }
-
-    return res.status(djangoResp.status).json(data);
-  } catch (err: any) {
-    console.error("Error fetching volunteer entries from Django:", err);
-    return res.status(502).json({ success: false, error: "Bad Gateway", detail: err?.message ?? String(err) });
-  }
+  return NextResponse.json(list, { status: 200 });
 }
