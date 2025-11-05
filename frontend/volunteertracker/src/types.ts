@@ -13,9 +13,9 @@ export interface VolunteerEntry {
 
 export interface StudentStats {
   totalHours: number;
-  approvedHours: number;
   pendingHours: number;
-  rejectedHours: number;
+  approvedHours: number;
+  rejectedHours?: number;
   rejectedEntries: number;
 }
 
