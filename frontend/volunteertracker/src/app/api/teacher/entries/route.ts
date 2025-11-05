@@ -1,18 +1,45 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextApiRequest, NextApiResponse } from "next";
 
-export async function GET(req: NextRequest) {
-  const backend = process.env.BACKEND_URL;
-  if (!backend) {
-    return NextResponse.json({ error: "BACKEND_URL not set" }, { status: 500 });
+const DJANGO_URL = process.env.DJANGO_API_URL; 
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return res.status(405).json({ success: false, error: "Method Not Allowed" });
   }
-  const status = new URL(req.url).searchParams.get("status") || "all";
-  const url = `${backend}/api/teacher/entries/?status=${encodeURIComponent(status)}`;
+
+  if (!DJANGO_URL) {
+    return res.status(500).json({ success: false, error: "Server misconfiguration: DJANGO_API_URL not set" });
+  }
 
   try {
-    const r = await fetch(url, { method: "GET", headers: { Accept: "application/json" }, cache: "no-store" });
-    const data = await r.json();
-    return NextResponse.json(data, { status: r.status });
-  } catch {
-    return NextResponse.json({ error: "Failed to reach backend" }, { status: 502 });
+    const forwardHeaders: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+
+    // Forward authorization / cookies if present so Django can authenticate the request
+    if (req.headers.authorization) forwardHeaders.Authorization = req.headers.authorization;
+    if (req.headers.cookie) forwardHeaders.Cookie = req.headers.cookie;
+
+    // Adjust the Django path to match your API. This assumes Django exposes a GET endpoint at:
+    //    /api/volunteer-entries/
+    // which returns a JSON array of volunteer entries.
+    const djangoResp = await fetch(`${DJANGO_URL.replace(/\/$/, "")}/api/volunteer-entries/`, {
+      method: "GET",
+      headers: forwardHeaders,
+    });
+
+    const text = await djangoResp.text();
+    let data: any;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = { raw: text };
+    }
+
+    return res.status(djangoResp.status).json(data);
+  } catch (err: any) {
+    console.error("Error fetching volunteer entries from Django:", err);
+    return res.status(502).json({ success: false, error: "Bad Gateway", detail: err?.message ?? String(err) });
   }
 }
