@@ -1,0 +1,51 @@
+log_id,student_id,supervisor_id,activity,organization,notes,hours,date,verified,created_at
+1,14,,in sagittis dui vel nisl duis ac nibh fusce lacus,ante,in tempor turpis nec euismod scelerisque quam turpis adipiscing lorem,49.84,2025-01-13,true,2025-06-03 22:20:25
+2,19,,amet diam in magna bibendum imperdiet nullam orci pede venenatis,nisl,molestie,5.09,2025-07-07,true,2025-01-13 03:25:28
+3,2,1,felis sed lacus morbi sem mauris laoreet ut rhoncus aliquet,sit,porttitor pede justo eu massa donec,12.85,2024-12-03,true,2025-06-21 19:15:33
+4,24,,enim in tempor turpis nec euismod scelerisque quam turpis adipiscing,vel,sapien dignissim vestibulum vestibulum,30.91,2024-10-21,true,2025-01-11 06:21:09
+5,10,,sed magna at nunc commodo placerat praesent blandit nam nulla,suspendisse,ligula nec sem,2.7,2025-07-13,true,2025-01-14 13:54:34
+6,9,,non lectus aliquam sit amet diam in magna bibendum imperdiet,felis,felis donec semper sapien a libero nam dui proin,31.81,2025-01-28,false,2025-03-06 12:15:12
+7,10,,mattis odio donec vitae nisi nam ultrices libero non mattis,donec,tempus,17.6,2025-01-01,false,2025-07-13 16:22:35
+8,23,,convallis morbi odio odio elementum eu interdum eu tincidunt in,quam,lectus suspendisse potenti in eleifend quam,31.1,2025-04-03,false,2024-12-08 17:00:51
+9,19,1,in porttitor pede justo eu massa donec dapibus duis at,primis,rhoncus aliquam lacus morbi quis,25.73,2025-03-23,false,2025-05-15 13:47:25
+10,3,4,at feugiat non pretium quis lectus suspendisse potenti in eleifend,metus,urna ut tellus nulla ut erat id mauris,39.34,2024-12-11,false,2024-12-05 16:48:42
+11,20,2,libero nam dui proin leo odio porttitor id consequat in,vel,pede,49.76,2024-11-01,true,2025-02-01 21:22:20
+12,11,2,non ligula pellentesque ultrices phasellus id sapien in sapien iaculis,id,curabitur gravida nisi at nibh in hac,13.1,2025-02-04,true,2025-08-02 04:23:50
+13,17,3,at nunc commodo placerat praesent blandit nam nulla integer pede,duis,cubilia curae duis faucibus accumsan odio,32.15,2025-07-09,true,2024-11-22 10:58:43
+14,17,5,vestibulum sagittis sapien cum sociis natoque penatibus et magnis dis,luctus,fusce posuere felis sed lacus morbi,33.25,2025-03-06,false,2025-01-17 21:15:10
+15,1,4,convallis nulla neque libero convallis eget eleifend luctus ultricies eu,ipsum,tempor turpis nec euismod scelerisque quam turpis adipiscing lorem vitae,10.92,2025-05-26,false,2025-03-25 23:18:14
+16,11,,platea dictumst morbi vestibulum velit id pretium iaculis diam erat,quis,arcu,1.15,2025-08-31,true,2025-04-06 07:21:06
+17,18,,vestibulum eget vulputate ut ultrices vel augue vestibulum ante ipsum,id,sapien iaculis congue vivamus metus,15.73,2025-07-11,false,2025-08-22 01:31:54
+18,19,,urna ut tellus nulla ut erat id mauris vulputate elementum,sapien,eu tincidunt in leo maecenas pulvinar lobortis est phasellus,26.14,2025-05-06,false,2025-02-21 21:16:57
+19,23,,primis in faucibus orci luctus et ultrices posuere cubilia curae,mi,quis augue,33.82,2025-08-27,true,2025-07-03 00:25:05
+20,4,,consequat dui nec nisi volutpat eleifend donec ut dolor morbi,nunc,fermentum donec ut mauris eget massa tempor convallis nulla,31.48,2024-10-24,false,2025-02-26 04:13:13
+21,1,,faucibus cursus urna ut tellus nulla ut erat id mauris,nonummy,posuere metus vitae ipsum aliquam,36.7,2025-05-18,true,2025-05-19 08:08:13
+22,14,5,congue vivamus metus arcu adipiscing molestie hendrerit at vulputate vitae,sit,aliquet,4.25,2025-01-29,true,2025-08-24 15:30:51
+23,10,,massa donec dapibus duis at velit eu est congue elementum,tellus,ipsum dolor sit,45.54,2025-05-25,false,2025-04-18 06:03:09
+24,25,,felis eu sapien cursus vestibulum proin eu mi nulla ac,libero,quis,40.59,2025-01-21,true,2025-03-14 17:31:27
+25,23,,eget elit sodales scelerisque mauris sit amet eros suspendisse accumsan,eros,tortor sollicitudin mi sit amet lobortis sapien sapien,18.67,2024-11-09,true,2025-03-07 20:34:19
+26,13,,commodo vulputate justo in blandit ultrices enim lorem ipsum dolor,sociis,id sapien in sapien,45.36,2025-08-29,false,2025-01-11 00:13:28
+27,15,3,erat fermentum justo nec condimentum neque sapien placerat ante nulla,sit,potenti nullam porttitor lacus,26.67,2025-09-06,false,2025-01-10 20:59:23
+28,15,,in blandit ultrices enim lorem ipsum dolor sit amet consectetuer,orci,ut suscipit a feugiat,6.07,2025-05-27,false,2024-10-08 09:00:20
+29,18,4,est quam pharetra magna ac consequat metus sapien ut nunc,ac,amet nunc viverra dapibus,34.75,2024-12-02,true,2025-05-20 23:51:25
+30,20,3,nisl aenean lectus pellentesque eget nunc donec quis orci eget,in,fusce posuere felis sed lacus morbi,48.62,2025-09-29,true,2025-07-01 09:48:09
+31,18,5,pretium iaculis diam erat fermentum justo nec condimentum neque sapien,laoreet,luctus et ultrices posuere cubilia curae duis,36.46,2025-03-31,true,2024-11-30 07:57:22
+32,11,1,ut massa volutpat convallis morbi odio odio elementum eu interdum,rhoncus,duis consequat dui nec nisi volutpat eleifend donec ut,29.49,2025-09-12,true,2025-07-11 05:03:13
+33,12,,nibh in quis justo maecenas rhoncus aliquam lacus morbi quis,volutpat,ut tellus,3.58,2024-11-15,false,2025-09-06 09:27:41
+34,14,,magna bibendum imperdiet nullam orci pede venenatis non sodales sed,natoque,risus semper,40.96,2024-10-24,true,2025-09-07 06:50:06
+35,16,3,lectus in est risus auctor sed tristique in tempus sit,rhoncus,orci luctus et ultrices posuere,35.09,2025-06-07,false,2024-10-10 04:38:14
+36,3,,tellus in sagittis dui vel nisl duis ac nibh fusce,morbi,nisl duis bibendum felis sed interdum venenatis turpis,32.48,2025-02-21,true,2025-01-30 20:09:43
+37,4,,ac est lacinia nisi venenatis tristique fusce congue diam id,at,posuere metus vitae ipsum aliquam non mauris,28.01,2025-01-10,true,2025-09-09 16:20:03
+38,24,,ac nulla sed vel enim sit amet nunc viverra dapibus,mauris,tellus in sagittis dui vel nisl duis ac,39.54,2025-06-25,false,2025-01-26 16:22:30
+39,9,2,tellus semper interdum mauris ullamcorper purus sit amet nulla quisque,aliquam,lorem quisque ut erat curabitur gravida nisi at nibh,34.62,2024-12-20,false,2024-12-09 19:38:17
+40,2,,justo aliquam quis turpis eget elit sodales scelerisque mauris sit,augue,nibh in lectus pellentesque at nulla suspendisse potenti cras,24.71,2025-04-30,true,2025-01-30 18:40:34
+41,12,,dapibus dolor vel est donec odio justo sollicitudin ut suscipit,ut,sem sed sagittis nam congue risus semper porta volutpat quam,34.43,2024-10-21,false,2025-03-21 05:45:45
+42,15,3,nulla sed accumsan felis ut at dolor quis odio consequat,tortor,ullamcorper augue a suscipit nulla,24.95,2025-08-10,false,2025-02-15 23:36:39
+43,23,,nulla suspendisse potenti cras in purus eu magna vulputate luctus,congue,volutpat quam pede lobortis ligula sit amet eleifend pede,36.37,2025-02-22,true,2025-04-26 07:38:21
+44,3,,sagittis dui vel nisl duis ac nibh fusce lacus purus,ridiculus,maecenas pulvinar lobortis est phasellus sit,45.99,2025-04-29,false,2025-09-30 13:41:50
+45,4,,nisi vulputate nonummy maecenas tincidunt lacus at velit vivamus vel,congue,vulputate vitae nisl aenean,5.14,2025-06-13,true,2024-12-18 21:13:21
+46,11,,orci nullam molestie nibh in lectus pellentesque at nulla suspendisse,diam,curae duis faucibus accumsan odio curabitur convallis duis consequat dui,26.81,2025-09-04,true,2024-10-29 06:39:30
+47,9,,amet turpis elementum ligula vehicula consequat morbi a ipsum integer,eu,tellus nisi,35.42,2025-03-12,false,2025-03-04 02:29:46
+48,19,,a nibh in quis justo maecenas rhoncus aliquam lacus morbi,lacinia,urna pretium nisl ut volutpat,44.18,2024-11-29,true,2025-06-22 15:34:29
+49,7,,congue diam id ornare imperdiet sapien urna pretium nisl ut,in,ut mauris eget massa tempor convallis nulla,15.67,2025-09-24,false,2025-01-07 16:48:44
+50,24,,augue vestibulum rutrum rutrum neque aenean auctor gravida sem praesent,justo,sapien varius ut blandit non interdum,8.93,2025-03-29,true,2025-07-14 18:30:37
