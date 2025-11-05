@@ -75,8 +75,8 @@ export default function StudentDashboard() {
     <div className="max-w-6xl mx-auto p-6">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold">Student Dashboard</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">
+          <h1 className="text-3xl font-bold" style={{ color: '#861F41' }}>Student Dashboard</h1>
+          <p className="mt-1" style={{ color: '#75787b' }}>
             Welcome, {student?.name || 'Student'}!
           </p>
         </div>
@@ -85,7 +85,10 @@ export default function StudentDashboard() {
             logout();
             window.location.reload(); // Refresh to return to role selection
           }}
-          className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg font-medium transition-colors duration-200"
+          className="px-4 py-2 text-white rounded-lg font-medium transition-colors duration-200"
+          style={{ backgroundColor: '#75787b' }}
+          onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#5a5c5e'}
+          onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#75787b'}
         >
           Logout
         </button>
@@ -93,9 +96,9 @@ export default function StudentDashboard() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-        <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Total Hours</div>
-          <div className="text-2xl font-bold">{stats.totalHours}</div>
+        <div className="p-4 rounded-lg" style={{ backgroundColor: '#fef0f5' }}>
+          <div className="text-sm" style={{ color: '#75787b' }}>Total Hours</div>
+          <div className="text-2xl font-bold" style={{ color: '#861F41' }}>{stats.totalHours}</div>
         </div>
         <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg">
           <div className="text-sm text-gray-600 dark:text-gray-400">Pending</div>
@@ -163,7 +166,10 @@ export default function StudentDashboard() {
           <div className="flex gap-3">
             <button
               type="submit"
-              className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-md font-medium"
+              className="flex-1 text-white py-2 px-4 rounded-md font-medium transition-colors"
+              style={{ backgroundColor: '#861F41' }}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#6b1834'}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#861F41'}
             >
               {editingId ? 'Update Entry' : 'Submit Entry'}
             </button>
@@ -171,7 +177,10 @@ export default function StudentDashboard() {
               <button
                 type="button"
                 onClick={handleCancelEdit}
-                className="px-6 bg-gray-500 hover:bg-gray-600 text-white py-2 rounded-md font-medium"
+                className="px-6 text-white py-2 rounded-md font-medium transition-colors"
+                style={{ backgroundColor: '#75787b' }}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#5a5c5e'}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#75787b'}
               >
                 Cancel
               </button>
@@ -216,7 +225,10 @@ export default function StudentDashboard() {
                 <div className="flex gap-2 mt-3">
                   <button
                     onClick={() => handleEdit(entry)}
-                    className="px-3 py-1 bg-blue-500 hover:bg-blue-600 text-white text-sm rounded-md"
+                    className="px-3 py-1 text-white text-sm rounded-md transition-colors"
+                    style={{ backgroundColor: '#861F41' }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#6b1834'}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#861F41'}
                   >
                     Edit
                   </button>

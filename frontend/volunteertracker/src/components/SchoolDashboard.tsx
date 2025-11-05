@@ -82,13 +82,13 @@ export default function SchoolDashboard() {
 
   return (
     <div className="max-w-7xl mx-auto p-6">
-      <h1 className="text-3xl font-bold mb-8">School Admin Dashboard</h1>
+      <h1 className="text-3xl font-bold mb-8" style={{ color: '#861F41' }}>School Admin Dashboard</h1>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-        <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Total Students</div>
-          <div className="text-2xl font-bold">{totalStudents}</div>
+        <div className="p-4 rounded-lg" style={{ backgroundColor: '#fef0f5' }}>
+          <div className="text-sm" style={{ color: '#75787b' }}>Total Students</div>
+          <div className="text-2xl font-bold" style={{ color: '#861F41' }}>{totalStudents}</div>
         </div>
         <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
           <div className="text-sm text-gray-600 dark:text-gray-400">Total Hours</div>
@@ -98,9 +98,9 @@ export default function SchoolDashboard() {
           <div className="text-sm text-gray-600 dark:text-gray-400">Pending Review</div>
           <div className="text-2xl font-bold">{pendingEntries}</div>
         </div>
-        <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Approved Entries</div>
-          <div className="text-2xl font-bold">{approvedEntries}</div>
+        <div className="p-4 rounded-lg" style={{ backgroundColor: '#fef5ee' }}>
+          <div className="text-sm" style={{ color: '#75787b' }}>Approved Entries</div>
+          <div className="text-2xl font-bold" style={{ color: '#E5751F' }}>{approvedEntries}</div>
         </div>
       </div>
 
@@ -112,9 +112,10 @@ export default function SchoolDashboard() {
             onClick={() => setView(tab)}
             className={`px-4 py-2 rounded-md font-medium transition-colors ${
               view === tab
-                ? 'bg-blue-600 text-white'
+                ? 'text-white'
                 : 'bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600'
             }`}
+            style={view === tab ? { backgroundColor: '#861F41' } : {}}
           >
             {tab.charAt(0).toUpperCase() + tab.slice(1)}
           </button>
@@ -133,7 +134,7 @@ export default function SchoolDashboard() {
                     <span className="text-lg font-bold text-gray-400">#{index + 1}</span>
                     <span className="font-medium">{student.name}</span>
                   </div>
-                  <span className="text-blue-600 dark:text-blue-400 font-semibold">
+                  <span className="font-semibold" style={{ color: '#861F41' }}>
                     {student.approvedHours} hours
                   </span>
                 </div>
@@ -145,7 +146,7 @@ export default function SchoolDashboard() {
             <h2 className="text-xl font-semibold mb-4">Recent Activity</h2>
             <div className="space-y-3">
               {entries.slice(0, 5).map((entry) => (
-                <div key={entry.id} className="border-l-4 border-blue-500 pl-3 py-1">
+                <div key={entry.id} className="border-l-4 pl-3 py-1" style={{ borderColor: '#E5751F' }}>
                   <div className="font-medium">{entry.studentName}</div>
                   <div className="text-sm text-gray-600 dark:text-gray-400">
                     {entry.hours} hours at {entry.organization}

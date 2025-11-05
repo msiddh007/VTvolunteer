@@ -70,7 +70,7 @@ export default function TeacherDashboard() {
 
   return (
     <div className="max-w-6xl mx-auto p-6">
-      <h1 className="text-3xl font-bold mb-8">Teacher Dashboard</h1>
+      <h1 className="text-3xl font-bold mb-8" style={{ color: '#E5751F' }}>Teacher Dashboard</h1>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
@@ -96,9 +96,10 @@ export default function TeacherDashboard() {
             onClick={() => setFilter(status)}
             className={`px-4 py-2 rounded-md font-medium transition-colors ${
               filter === status
-                ? 'bg-blue-600 text-white'
+                ? 'text-white'
                 : 'bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600'
             }`}
+            style={filter === status ? { backgroundColor: '#E5751F' } : {}}
           >
             {status.charAt(0).toUpperCase() + status.slice(1)}
           </button>
