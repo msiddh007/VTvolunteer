@@ -72,7 +72,7 @@ export default function StudentDashboard() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto p-6">
+    <div className="max-w-6xl mx-auto p-6" style={{ minHeight: '100vh', backgroundColor: '#fef5f0' }}>
       <div className="flex justify-between items-center mb-8">
         <div>
           <h1 className="text-3xl font-bold" style={{ color: '#861F41' }}>Student Dashboard</h1>
@@ -86,9 +86,9 @@ export default function StudentDashboard() {
             window.location.reload(); // Refresh to return to role selection
           }}
           className="px-4 py-2 text-white rounded-lg font-medium transition-colors duration-200"
-          style={{ backgroundColor: '#75787b' }}
-          onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#5a5c5e'}
-          onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#75787b'}
+          style={{ backgroundColor: '#E5751F' }}
+          onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#c96418'}
+          onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#E5751F'}
         >
           Logout
         </button>
@@ -96,27 +96,27 @@ export default function StudentDashboard() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-        <div className="p-4 rounded-lg" style={{ backgroundColor: '#fef0f5' }}>
-          <div className="text-sm" style={{ color: '#75787b' }}>Total Hours</div>
-          <div className="text-2xl font-bold" style={{ color: '#861F41' }}>{stats.totalHours}</div>
+        <div className="p-4 rounded-lg shadow-md" style={{ backgroundColor: '#861F41' }}>
+          <div className="text-sm" style={{ color: '#ffffff' }}>Total Hours</div>
+          <div className="text-2xl font-bold" style={{ color: '#ffffff' }}>{stats.totalHours}</div>
         </div>
-        <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Pending</div>
-          <div className="text-2xl font-bold">{stats.pendingHours}</div>
+        <div className="p-4 rounded-lg shadow-md" style={{ backgroundColor: '#E5751F' }}>
+          <div className="text-sm" style={{ color: '#ffffff' }}>Pending</div>
+          <div className="text-2xl font-bold" style={{ color: '#ffffff' }}>{stats.pendingHours}</div>
         </div>
-        <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Approved</div>
-          <div className="text-2xl font-bold">{stats.approvedHours}</div>
+        <div className="bg-green-600 p-4 rounded-lg shadow-md">
+          <div className="text-sm text-white">Approved</div>
+          <div className="text-2xl font-bold text-white">{stats.approvedHours}</div>
         </div>
-        <div className="bg-red-50 dark:bg-red-900/20 p-4 rounded-lg">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Rejected</div>
-          <div className="text-2xl font-bold">{stats.rejectedEntries}</div>
+        <div className="bg-red-600 p-4 rounded-lg shadow-md">
+          <div className="text-sm text-white">Rejected</div>
+          <div className="text-2xl font-bold text-white">{stats.rejectedEntries}</div>
         </div>
       </div>
 
       {/* Add Entry Form */}
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow mb-8">
-        <h2 className="text-xl font-semibold mb-4">
+      <div className="p-6 rounded-lg shadow-lg mb-8" style={{ backgroundColor: '#ffffff', borderLeft: '4px solid #861F41' }}>
+        <h2 className="text-xl font-semibold mb-4" style={{ color: '#861F41' }}>
           {editingId ? 'Edit Volunteer Hours' : 'Log Volunteer Hours'}
         </h2>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -190,8 +190,8 @@ export default function StudentDashboard() {
       </div>
 
       {/* Entries List */}
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-        <h2 className="text-xl font-semibold mb-4">My Volunteer Entries</h2>
+      <div className="p-6 rounded-lg shadow-lg" style={{ backgroundColor: '#ffffff', borderLeft: '4px solid #E5751F' }}>
+        <h2 className="text-xl font-semibold mb-4" style={{ color: '#E5751F' }}>My Volunteer Entries</h2>
         {entries.length === 0 ? (
           <p className="text-gray-500">No entries yet. Add your first volunteer hours above!</p>
         ) : (

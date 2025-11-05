@@ -69,22 +69,22 @@ export default function TeacherDashboard() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto p-6">
+    <div className="max-w-6xl mx-auto p-6" style={{ minHeight: '100vh', backgroundColor: '#fef5ee' }}>
       <h1 className="text-3xl font-bold mb-8" style={{ color: '#E5751F' }}>Teacher Dashboard</h1>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Pending Review</div>
-          <div className="text-2xl font-bold">{stats.pending}</div>
+        <div className="p-4 rounded-lg shadow-md" style={{ backgroundColor: '#E5751F' }}>
+          <div className="text-sm text-white">Pending Review</div>
+          <div className="text-2xl font-bold text-white">{stats.pending}</div>
         </div>
-        <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Approved</div>
-          <div className="text-2xl font-bold">{stats.approved}</div>
+        <div className="bg-green-600 p-4 rounded-lg shadow-md">
+          <div className="text-sm text-white">Approved</div>
+          <div className="text-2xl font-bold text-white">{stats.approved}</div>
         </div>
-        <div className="bg-red-50 dark:bg-red-900/20 p-4 rounded-lg">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Rejected</div>
-          <div className="text-2xl font-bold">{stats.rejected}</div>
+        <div className="bg-red-600 p-4 rounded-lg shadow-md">
+          <div className="text-sm text-white">Rejected</div>
+          <div className="text-2xl font-bold text-white">{stats.rejected}</div>
         </div>
       </div>
 
@@ -109,12 +109,12 @@ export default function TeacherDashboard() {
       {/* Entries List */}
       <div className="space-y-4">
         {filteredEntries.length === 0 ? (
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow text-center text-gray-500">
+          <div className="p-6 rounded-lg shadow-lg text-center" style={{ backgroundColor: '#ffffff', color: '#75787b' }}>
             No {filter !== 'all' && filter} entries to display
           </div>
         ) : (
           filteredEntries.map((entry) => (
-            <div key={entry.id} className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+            <div key={entry.id} className="p-6 rounded-lg shadow-lg" style={{ backgroundColor: '#ffffff', borderLeft: '4px solid #E5751F' }}>
               <div className="flex justify-between items-start mb-4">
                 <div>
                   <h3 className="text-lg font-semibold">{entry.studentName}</h3>

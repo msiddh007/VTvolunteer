@@ -40,9 +40,9 @@ export default function StudentLogin({ onLoginSuccess, onBack }: StudentLoginPro
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-8 dark:from-gray-900 dark:to-gray-800" style={{ background: 'linear-gradient(to bottom right, #fef5f0, #fef0f0)' }}>
+    <div className="min-h-screen flex items-center justify-center p-8 dark:from-gray-900 dark:to-gray-800" style={{ background: 'linear-gradient(135deg, #861F41 0%, #E5751F 50%, #861F41 100%)' }}>
       <div className="max-w-md w-full">
-        <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-lg">
+        <div className="bg-white p-8 rounded-xl shadow-2xl border-4 border-white">
           <div className="text-center mb-8">
             <div className="text-5xl mb-4">🎓</div>
             <h1 className="text-3xl font-bold mb-2 dark:text-white" style={{ color: '#861F41' }}>
