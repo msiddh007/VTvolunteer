@@ -51,3 +51,19 @@ CREATE TABLE volunteer_hours (
     FOREIGN KEY (supervisor_id) REFERENCES supervisors(supervisor_id)
         ON DELETE SET NULL   -- if a supervisor is deleted, log keeps record
 );
+
+-- =====================================
+-- Step 5: Create the Notifications Table
+-- =====================================
+CREATE TABLE notifications (
+    notification_id SERIAL PRIMARY KEY,                      -- Unique notification ID
+    supervisor_id INT NOT NULL REFERENCES supervisors(supervisor_id)
+        ON DELETE CASCADE,
+    student_id INT NOT NULL REFERENCES students(student_id)
+        ON DELETE CASCADE,
+    log_id INT REFERENCES volunteer_hours(log_id)
+        ON DELETE CASCADE,
+    message TEXT NOT NULL,                                   -- The notification text
+    is_read BOOLEAN DEFAULT FALSE,                           -- Whether it’s been viewed
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP            -- When it was created
+);
