@@ -73,7 +73,7 @@ export default function StudentDashboard() {
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#fef5f0', width: '100vw', position: 'absolute', left: 0, top: 0, overflowX: 'hidden' }}>
-      <div className="max-w-5xl mx-auto p-8">
+      <div className="max-w-6xl mx-auto p-6">
         <div className="flex justify-between items-center mb-8">
           <div>
             <h1 className="text-3xl font-bold" style={{ color: '#861F41' }}>Student Dashboard</h1>
