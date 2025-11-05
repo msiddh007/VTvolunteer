@@ -69,22 +69,23 @@ export default function TeacherDashboard() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto p-6">
-      <h1 className="text-3xl font-bold mb-8">Teacher Dashboard</h1>
+    <div style={{ minHeight: '100vh', backgroundColor: '#fef5ee', width: '100vw', position: 'absolute', left: 0, top: 0, overflowX: 'hidden' }}>
+      <div className="max-w-6xl mx-auto p-6">
+        <h1 className="text-3xl font-bold mb-8" style={{ color: '#E5751F' }}>Teacher Dashboard</h1>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Pending Review</div>
-          <div className="text-2xl font-bold">{stats.pending}</div>
+        <div className="p-4 rounded-lg shadow-md" style={{ backgroundColor: '#E5751F' }}>
+          <div className="text-sm text-white">Pending Review</div>
+          <div className="text-2xl font-bold text-white">{stats.pending}</div>
         </div>
-        <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Approved</div>
-          <div className="text-2xl font-bold">{stats.approved}</div>
+        <div className="bg-green-600 p-4 rounded-lg shadow-md">
+          <div className="text-sm text-white">Approved</div>
+          <div className="text-2xl font-bold text-white">{stats.approved}</div>
         </div>
-        <div className="bg-red-50 dark:bg-red-900/20 p-4 rounded-lg">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Rejected</div>
-          <div className="text-2xl font-bold">{stats.rejected}</div>
+        <div className="bg-red-600 p-4 rounded-lg shadow-md">
+          <div className="text-sm text-white">Rejected</div>
+          <div className="text-2xl font-bold text-white">{stats.rejected}</div>
         </div>
       </div>
 
@@ -96,9 +97,10 @@ export default function TeacherDashboard() {
             onClick={() => setFilter(status)}
             className={`px-4 py-2 rounded-md font-medium transition-colors ${
               filter === status
-                ? 'bg-blue-600 text-white'
+                ? 'text-white'
                 : 'bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600'
             }`}
+            style={filter === status ? { backgroundColor: '#E5751F' } : {}}
           >
             {status.charAt(0).toUpperCase() + status.slice(1)}
           </button>
@@ -108,38 +110,39 @@ export default function TeacherDashboard() {
       {/* Entries List */}
       <div className="space-y-4">
         {filteredEntries.length === 0 ? (
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow text-center text-gray-500">
+          <div className="p-6 rounded-lg shadow-lg text-center" style={{ backgroundColor: '#ffffff', color: '#000000' }}>
             No {filter !== 'all' && filter} entries to display
           </div>
         ) : (
           filteredEntries.map((entry) => (
-            <div key={entry.id} className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+            <div key={entry.id} className="p-6 rounded-lg shadow-lg" style={{ backgroundColor: '#ffffff', borderLeft: '4px solid #E5751F' }}>
               <div className="flex justify-between items-start mb-4">
                 <div>
-                  <h3 className="text-lg font-semibold">{entry.studentName}</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                  <h3 className="text-lg font-semibold" style={{ color: '#000000' }}>{entry.studentName}</h3>
+                  <p className="text-sm" style={{ color: '#000000' }}>
                     {entry.organization} • {entry.hours} hours • {new Date(entry.date).toLocaleDateString()}
                   </p>
                 </div>
                 <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                  entry.status === 'approved' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' :
-                  entry.status === 'rejected' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' :
-                  'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400'
+                  entry.status === 'approved' ? 'bg-green-500 text-white' :
+                  entry.status === 'rejected' ? 'bg-red-500 text-white' :
+                  'bg-yellow-500 text-white'
                 }`}>
                   {entry.status.charAt(0).toUpperCase() + entry.status.slice(1)}
                 </span>
               </div>
 
-              <p className="text-gray-700 dark:text-gray-300 mb-4">{entry.description}</p>
+              <p className="mb-4" style={{ color: '#000000' }}>{entry.description}</p>
 
               {entry.status === 'pending' && (
                 <div className="space-y-3">
                   <div>
-                    <label className="block text-sm font-medium mb-1">Add Note (Optional)</label>
+                    <label className="block text-sm font-medium mb-1" style={{ color: '#000000' }}>Add Note (Optional)</label>
                     <textarea
                       value={notes[entry.id] || ''}
                       onChange={(e) => setNotes({ ...notes, [entry.id]: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white"
+                      style={{ color: '#000000' }}
                       rows={2}
                       placeholder="Add any comments or feedback..."
                     />
@@ -162,8 +165,8 @@ export default function TeacherDashboard() {
               )}
 
               {entry.status !== 'pending' && entry.notes && (
-                <div className="mt-4 p-3 bg-gray-50 dark:bg-gray-700 rounded-md">
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                <div className="mt-4 p-3 bg-gray-50 rounded-md">
+                  <p className="text-sm" style={{ color: '#000000' }}>
                     <span className="font-medium">Note:</span> {entry.notes}
                   </p>
                 </div>
@@ -171,6 +174,7 @@ export default function TeacherDashboard() {
             </div>
           ))
         )}
+      </div>
       </div>
     </div>
   );

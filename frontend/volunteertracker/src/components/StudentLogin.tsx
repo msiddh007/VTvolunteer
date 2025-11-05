@@ -40,43 +40,45 @@ export default function StudentLogin({ onLoginSuccess, onBack }: StudentLoginPro
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-8 bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
+    <div className="min-h-screen flex items-center justify-center p-8 dark:from-gray-900 dark:to-gray-800" style={{ background: 'linear-gradient(135deg, #861F41 0%, #E5751F 50%, #861F41 100%)' }}>
       <div className="max-w-md w-full">
-        <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-lg">
+        <div className="bg-white p-8 rounded-xl shadow-2xl border-4 border-white">
           <div className="text-center mb-8">
             <div className="text-5xl mb-4">🎓</div>
-            <h1 className="text-3xl font-bold mb-2 text-gray-900 dark:text-white">
+            <h1 className="text-3xl font-bold mb-2 dark:text-white" style={{ color: '#861F41' }}>
               Student Login
             </h1>
-            <p className="text-gray-600 dark:text-gray-400">
+            <p className="dark:text-gray-400" style={{ color: '#75787b' }}>
               Sign in to track your volunteer hours
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
-              <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+              <label className="block text-sm font-medium mb-2" style={{ color: '#000000' }}>
                 Email Address
               </label>
               <input
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:border-transparent"
+                style={{ color: '#000000', '--tw-ring-color': '#861F41' } as React.CSSProperties}
                 placeholder="student@example.com"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+              <label className="block text-sm font-medium mb-2" style={{ color: '#000000' }}>
                 Password
               </label>
               <input
                 type="password"
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:border-transparent"
+                style={{ color: '#000000', '--tw-ring-color': '#861F41' } as React.CSSProperties}
                 placeholder="Enter your password"
                 required
               />
@@ -91,7 +93,10 @@ export default function StudentLogin({ onLoginSuccess, onBack }: StudentLoginPro
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white py-3 px-4 rounded-lg font-medium transition-colors duration-200"
+              className="w-full text-white py-3 px-4 rounded-lg font-medium transition-colors duration-200"
+              style={{ backgroundColor: isLoading ? '#a85972' : '#861F41' }}
+              onMouseEnter={(e) => !isLoading && (e.currentTarget.style.backgroundColor = '#6b1834')}
+              onMouseLeave={(e) => !isLoading && (e.currentTarget.style.backgroundColor = '#861F41')}
             >
               {isLoading ? 'Signing in...' : 'Sign In'}
             </button>
@@ -100,14 +105,15 @@ export default function StudentLogin({ onLoginSuccess, onBack }: StudentLoginPro
           <div className="mt-6 text-center">
             <button
               onClick={onBack}
-              className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+              className="text-sm hover:underline"
+              style={{ color: '#861F41' }}
             >
               Back to role selection
             </button>
           </div>
 
-          <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
-            <p className="text-xs text-center text-gray-500 dark:text-gray-400">
+          <div className="mt-6 pt-6 border-t border-gray-200">
+            <p className="text-xs text-center" style={{ color: '#75787b' }}>
               Demo Mode: Use any email and password to login
             </p>
           </div>
