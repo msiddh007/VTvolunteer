@@ -94,10 +94,9 @@ export default function StudentDashboard() {
             Logout
           </button>
         </div>
-      </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
         <div className="p-4 rounded-lg shadow-md" style={{ backgroundColor: '#861F41' }}>
           <div className="text-sm" style={{ color: '#ffffff' }}>Total Hours</div>
           <div className="text-2xl font-bold" style={{ color: '#ffffff' }}>{stats.totalHours}</div>
@@ -116,8 +115,8 @@ export default function StudentDashboard() {
         </div>
       </div>
 
-      {/* Add Entry Form */}
-      <div className="p-6 rounded-lg shadow-lg mb-8" style={{ backgroundColor: '#ffffff', borderLeft: '4px solid #861F41' }}>
+        {/* Add Entry Form */}
+        <div className="p-6 rounded-lg shadow-lg mb-8" style={{ backgroundColor: '#ffffff', borderLeft: '4px solid #861F41' }}>
         <h2 className="text-xl font-semibold mb-4" style={{ color: '#861F41' }}>
           {editingId ? 'Edit Volunteer Hours' : 'Log Volunteer Hours'}
         </h2>
@@ -195,8 +194,8 @@ export default function StudentDashboard() {
         </form>
       </div>
 
-      {/* Entries List */}
-      <div className="p-6 rounded-lg shadow-lg" style={{ backgroundColor: '#ffffff', borderLeft: '4px solid #E5751F' }}>
+        {/* Entries List */}
+        <div className="p-6 rounded-lg shadow-lg" style={{ backgroundColor: '#ffffff', borderLeft: '4px solid #E5751F' }}>
         <h2 className="text-xl font-semibold mb-4" style={{ color: '#E5751F' }}>My Volunteer Entries</h2>
         {entries.length === 0 ? (
           <p style={{ color: '#000000' }}>No entries yet. Add your first volunteer hours above!</p>
@@ -249,6 +248,7 @@ export default function StudentDashboard() {
             ))}
           </div>
         )}
+        </div>
       </div>
     </div>
   );
