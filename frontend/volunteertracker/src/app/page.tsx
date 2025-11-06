@@ -1,29 +1,18 @@
 'use client';
 
-import { useState } from 'react';
-import StudentDashboard from '@/components/StudentDashboard';
-import TeacherDashboard from '@/components/TeacherDashboard';
-import SchoolDashboard from '@/components/SchoolDashboard';
-import { UserRole } from '@/types';
+import { use } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import LoginForm from '@/components/LoginForm';
 
 export default function HomeRoleSelection() {
-  const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
+  const router = useRouter();
   const { isAuthenticated, user, logout } = useAuth();
 
-  // If user not authenticated show shared LoginForm
   if (!isAuthenticated) {
     return <LoginForm />;
   }
 
-  // If a role was selected show the appropriate dashboard
-  if (selectedRole === 'student') return <StudentDashboard />;
-  if (selectedRole === 'teacher') return <TeacherDashboard />;
-  if (selectedRole === 'school') return <SchoolDashboard />;
-
-  // Determine which role-selection buttons to render based on logged-in user's role
-  // Map legacy 'supervisor' to teacher for UI purposes
   const roleHint = (user?.role ?? '').toString().toLowerCase();
   const isStudent = roleHint === 'student';
   const isSupervisor = roleHint === 'supervisor';
@@ -32,7 +21,6 @@ export default function HomeRoleSelection() {
   return (
     <div className="min-h-screen flex items-center justify-center p-8" style={{ background: 'linear-gradient(135deg, #861F41 0%, #E5751F 50%, #861F41 100%)' }}>
       <div className="max-w-5xl w-full px-4">
-        {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-4xl font-bold mb-1 text-white drop-shadow-lg">Volunteer Hour Tracker</h1>
@@ -40,7 +28,7 @@ export default function HomeRoleSelection() {
           </div>
           <div>
             <button
-              onClick={logout}
+              onClick={() => void logout()}
               className="px-3 py-1 rounded-md bg-white hover:bg-gray-100"
             >
               Sign out
@@ -52,11 +40,11 @@ export default function HomeRoleSelection() {
           <p className="text-xl text-white drop-shadow">Select a role to continue</p>
         </div>
 
-        {/* Centered role selection cards (flex-wrap ensures correct centering for 1/2/3 cards) */}
+        {/* Navigate to pages instead of rendering components */}
         <div className="flex flex-wrap justify-center gap-6">
           {(isStudent || showAll) && (
             <button
-              onClick={() => setSelectedRole('student')}
+              onClick={() => router.push('/student')}
               className="group bg-white p-8 rounded-xl shadow-2xl transition-all border-4 border-white hover:border-[#E5751F] w-72 text-center"
             >
               <div className="text-4xl mb-4">🎓</div>
@@ -69,7 +57,7 @@ export default function HomeRoleSelection() {
           {(isSupervisor || showAll) && (
             <>
               <button
-                onClick={() => setSelectedRole('teacher')}
+                onClick={() => router.push('/teacher')}
                 className="group bg-white p-8 rounded-xl shadow-2xl transition-all border-4 border-white hover:border-[#861F41] w-72 text-center"
               >
                 <div className="text-4xl mb-4">👨🏫</div>
@@ -79,7 +67,7 @@ export default function HomeRoleSelection() {
               </button>
 
               <button
-                onClick={() => setSelectedRole('school')}
+                onClick={() => router.push('/school')}
                 className="group bg-white p-8 rounded-xl shadow-2xl transition-all border-4 border-white hover:border-[#E5751F] w-72 text-center"
               >
                 <div className="text-4xl mb-4">🏫</div>
