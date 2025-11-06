@@ -67,17 +67,22 @@ export default function SchoolDashboard() {
     fetchEntries();
   }, []);
 
+  // Utility to detect "rejected" token inside notes (case-insensitive)
+  const notesContainRejected = (entry: VolunteerEntry) =>
+    (entry.notes || '').toString().toLowerCase().includes('rejected');
+
   // Helper to format hours with exactly two decimals (prevents rounding surprises)
   const formatHours = (n: number) => {
     const num = Number(n) || 0;
     return Number.isFinite(num) ? num.toFixed(2) : '0.00';
   };
 
-  // Calculate statistics
+  // Calculate statistics (treat notes-marked rejected as rejected, not pending)
   const totalStudents = new Set(entries.map(e => e.studentId)).size;
   const totalHours = entries.reduce((sum, e) => sum + (Number(e.hours) || 0), 0);
-  const pendingEntries = entries.filter(e => e.status === 'pending').length;
+  const pendingEntries = entries.filter(e => e.status === 'pending' && !notesContainRejected(e)).length;
   const approvedEntries = entries.filter(e => e.status === 'approved').length;
+  const rejectedEntries = entries.filter(e => e.status === 'rejected' || notesContainRejected(e)).length;
 
   // Generate student summaries
   const studentSummaries: StudentSummary[] = Array.from(
@@ -86,7 +91,7 @@ export default function SchoolDashboard() {
     const studentEntries = entries.filter(e => e.studentId === studentId);
     const total = studentEntries.reduce((sum, e) => sum + (Number(e.hours) || 0), 0);
     const approved = studentEntries.filter(e => e.status === 'approved').reduce((sum, e) => sum + (Number(e.hours) || 0), 0);
-    const pending = studentEntries.filter(e => e.status === 'pending').reduce((sum, e) => sum + (Number(e.hours) || 0), 0);
+    const pending = studentEntries.filter(e => e.status === 'pending' && !notesContainRejected(e)).reduce((sum, e) => sum + (Number(e.hours) || 0), 0);
     return {
       id: studentId,
       name: studentEntries[0]?.studentName ?? 'Unknown',
@@ -278,28 +283,31 @@ export default function SchoolDashboard() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
-                {entries.map((entry) => (
-                  <tr key={entry.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap font-medium" style={{ color: '#000000' }}>{entry.studentName}</td>
-                    <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#000000' }}>{entry.organization}</td>
-                    <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#000000' }}>{formatHours(entry.hours)}</td>
-                    <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#000000' }}>
-                      {formatDate(entry.date)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        entry.status === 'approved' ? 'bg-green-500 text-white' :
-                        entry.status === 'rejected' ? 'bg-red-500 text-white' :
-                        'bg-yellow-500 text-white'
-                      }`}>
-                        {entry.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm" style={{ color: '#000000' }}>
-                      {entry.verifiedBy || '-'}
-                    </td>
-                  </tr>
-                ))}
+                {entries.map((entry) => {
+                  const effectiveStatus = notesContainRejected(entry) ? 'rejected' : entry.status;
+                  return (
+                    <tr key={entry.id} className="hover:bg-gray-50">
+                      <td className="px-6 py-4 whitespace-nowrap font-medium" style={{ color: '#000000' }}>{entry.studentName}</td>
+                      <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#000000' }}>{entry.organization}</td>
+                      <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#000000' }}>{formatHours(entry.hours)}</td>
+                      <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#000000' }}>
+                        {formatDate(entry.date)}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          effectiveStatus === 'approved' ? 'bg-green-500 text-white' :
+                          effectiveStatus === 'rejected' ? 'bg-red-500 text-white' :
+                          'bg-yellow-500 text-white'
+                        }`}>
+                          {effectiveStatus.charAt(0).toUpperCase() + effectiveStatus.slice(1)}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm" style={{ color: '#000000' }}>
+                        {entry.verifiedBy || '-'}
+                      </td>
+                    </tr>
+                  );
+                })}
                 {entries.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-6 py-4 text-center text-sm text-gray-600">No entries found.</td>

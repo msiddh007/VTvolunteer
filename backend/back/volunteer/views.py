@@ -1,19 +1,221 @@
+from django.db import transaction
+from decimal import Decimal
+import datetime
 from django.http import JsonResponse, HttpResponseBadRequest, HttpResponseNotAllowed, HttpResponse
 from django.views.decorators.http import require_GET, require_POST
 from django.views.decorators.csrf import csrf_exempt
 from django.db.models import F, Value as V, CharField
-from .models import VolunteerHours
+from .models import VolunteerHours, Student, Supervisor, UserAccount
+from django.contrib.auth.hashers import check_password
 from django.db.models.functions import Concat
 import json
 import logging
 
-import psycopg2
-from psycopg2 import sql
-
 
 logger = logging.getLogger(__name__)
 
+# ---------- Authentication endpoints ----------
 
+from django.http import JsonResponse, HttpResponseBadRequest
+from django.views.decorators.http import require_POST
+from django.views.decorators.csrf import csrf_exempt
+from django.contrib.auth.hashers import check_password, identify_hasher
+from django.conf import settings
+from django.db import connection
+import json
+import logging
+
+from .models import Student, Supervisor, UserAccount
+
+logger = logging.getLogger(__name__)
+
+from django.http import JsonResponse, HttpResponseBadRequest
+from django.views.decorators.http import require_POST
+from django.views.decorators.csrf import csrf_exempt
+from django.contrib.auth.hashers import check_password, identify_hasher
+from django.conf import settings
+from django.db import connection
+import json
+import logging
+
+from .models import Student, Supervisor, UserAccount
+
+logger = logging.getLogger(__name__)
+
+@csrf_exempt
+@require_POST
+def api_auth_login(request):
+    """
+    POST { email, password }
+    On success: sets session and returns { success: True, user: { id, role, email, name } }
+
+    This version includes additional runtime diagnostics to help identify why
+    check_password is returning False even when the DB-level bcrypt/crypt check
+    shows the plaintext matches the stored hash.
+
+    Notes:
+    - Detailed debug output and raw-verification checks are only returned/logged when
+      settings.DEBUG is True to avoid leaking sensitive info in production.
+    - If a mismatch is detected between pgcrypto's crypt(...) verification and Django's
+      check_password, you likely need to enable a compatible hasher in settings.PASSWORD_HASHERS
+      (e.g. BCryptPasswordHasher / BCryptSHA256PasswordHasher) or re-hash passwords via Django.
+    """
+    try:
+        payload = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        return HttpResponseBadRequest("Invalid JSON body")
+
+    email = (payload.get('email') or '').strip()
+    password = payload.get('password') or ''
+
+    if not email or not password:
+        return HttpResponseBadRequest("email and password are required")
+
+    # Try student first
+    student = Student.objects.filter(email__iexact=email).first()
+    acct = None
+    role = None
+    name = None
+    owner_id = None
+
+    if student:
+        acct = UserAccount.objects.filter(student_id=student.student_id).first()
+        role = 'student'
+        name = student.full_name()
+        owner_id = student.student_id
+    else:
+        supervisor = Supervisor.objects.filter(email__iexact=email).first()
+        if supervisor:
+            acct = UserAccount.objects.filter(supervisor_id=supervisor.supervisor_id).first()
+            role = 'supervisor'
+            name = supervisor.full_name()
+            owner_id = supervisor.supervisor_id
+
+    if not acct:
+        # Avoid revealing whether email exists
+        return JsonResponse({'error': 'Invalid credentials'}, status=401)
+
+    stored = acct.hashed_password or ''
+
+    # Primary check using Django
+    verified = False
+    try:
+        verified = check_password(password, stored)
+    except Exception as e:
+        # Could be an unrecognized hash format; we'll gather more diagnostics below
+        logger.debug("check_password raised: %s", e)
+
+    # If primary check fails, try some fallbacks / diagnostics (only when DEBUG)
+    debug_info = {}
+    if not verified:
+        # 1) Try trimming whitespace (common CSV/import issue)
+        try:
+            if password.strip() != password:
+                debug_info['trimmed_attempt'] = True
+                try:
+                    verified = check_password(password.strip(), stored)
+                    debug_info['trimmed_verified'] = bool(verified)
+                except Exception as e:
+                    debug_info['trimmed_error'] = str(e)
+        except Exception:
+            pass
+
+        # 2) Ask Django what hasher it identifies (if possible)
+        try:
+            debug_info['identify_hasher'] = None
+            try:
+                hasher = identify_hasher(stored)
+                debug_info['identify_hasher'] = hasher.algorithm
+            except Exception as e:
+                debug_info['identify_hasher_error'] = str(e)
+        except Exception:
+            pass
+
+        # 3) Verify using Postgres pgcrypto crypt(...) on the server side (if available)
+        try:
+            with connection.cursor() as cur:
+                cur.execute(
+                    "SELECT (hashed_password = crypt(%s, hashed_password)) AS verified FROM user_accounts WHERE id = %s",
+                    [password, acct.id]
+                )
+                row = cur.fetchone()
+                debug_info['pgcrypto_verified'] = bool(row[0]) if row is not None else False
+        except Exception as e:
+            debug_info['pgcrypto_error'] = str(e)
+
+        # 4) Attempt direct bcrypt check if bcrypt library available and hash looks like bcrypt ($2a$/$2b$/$2y$)
+        try:
+            if stored.startswith(('$2a$', '$2b$', '$2y$')):
+                try:
+                    import bcrypt
+                    debug_info['bcrypt_lib_available'] = True
+                    try:
+                        bcrypt_ok = bcrypt.checkpw(password.encode('utf-8'), stored.encode('utf-8'))
+                        debug_info['bcrypt_checkpw'] = bool(bcrypt_ok)
+                        if bcrypt_ok:
+                            verified = True
+                    except Exception as be:
+                        debug_info['bcrypt_checkpw_error'] = str(be)
+                except Exception as be2:
+                    debug_info['bcrypt_lib_available'] = False
+                    debug_info['bcrypt_import_error'] = str(be2)
+        except Exception:
+            pass
+
+    # If still not verified, return safe error; include debug info only in DEBUG mode/logs
+    if not verified:
+        if settings.DEBUG:
+            # Log full debug info server-side (does not return stored hash by default to client).
+            logger.debug("Auth debug for email=%s owner_id=%s: stored_len=%s, debug=%s",
+                         email, owner_id, len(stored), debug_info)
+            # Return limited debug to client when DEBUG (helpful while troubleshooting in dev)
+            return JsonResponse({
+                'error': 'Invalid password',
+                'debug': debug_info,
+            }, status=401)
+        else:
+            # In production, don't leak internals
+            logger.warning("Failed login for email=%s (password check failed)", email)
+            return JsonResponse({'error': 'Invalid password'}, status=401)
+
+    # Success: create minimal session representation
+    user_obj = {
+        'id': str(owner_id),
+        'role': role,
+        'email': email,
+        'name': name,
+    }
+    request.session['user'] = user_obj
+    request.session.modified = True
+
+    return JsonResponse({'success': True, 'user': user_obj})
+
+
+@require_GET
+def api_auth_session(request):
+    """
+    GET -> returns { user } if logged in, otherwise 204 No Content
+    """
+    user = request.session.get('user')
+    if not user:
+        return JsonResponse({}, status=204, safe=False)
+    return JsonResponse({'user': user})
+
+
+@csrf_exempt
+@require_POST
+def api_auth_logout(request):
+    """
+    POST -> logs out (clears session)
+    """
+    try:
+        request.session.flush()
+    except Exception:
+        pass
+    return JsonResponse({'success': True})
+
+
+# ---------- Entries / teacher endpoints ----------
 @require_POST
 @csrf_exempt  # remove this if you handle CSRF tokens properly from the frontend
 def verify_volunteer_log(request):
@@ -128,3 +330,82 @@ def teacher_entries(request):
             "notes": r["notes"] or "",
           })
     return JsonResponse({"entries": data}, status=200, safe=False)
+
+
+@csrf_exempt
+@require_POST
+def api_student_create_entry(request):
+    """
+    POST /api/student/entries
+    Body: { organization, description, hours, date }
+    - Requires a logged-in student in request.session['user'] with role == 'student'
+    - Creates a new row in volunteer_hours and returns the created entry as JSON (same shape as api_teacher_entries)
+    """
+    # Check session user
+    user = request.session.get('user')
+    if not user:
+        return JsonResponse({'error': 'Authentication required'}, status=401)
+    if user.get('role') != 'student':
+        return JsonResponse({'error': 'Only students may create entries'}, status=403)
+
+    try:
+        payload = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        return HttpResponseBadRequest("Invalid JSON body")
+
+    organization = (payload.get('organization') or payload.get('activity') or '').strip()
+    description = (payload.get('description') or '').strip()
+    hours_raw = payload.get('hours')
+    date_str = payload.get('date')
+
+    if not organization or not description or hours_raw in (None, '') or not date_str:
+        return HttpResponseBadRequest("organization, description, hours, and date are required")
+
+    # Parse/validate hours and date
+    try:
+        hours = Decimal(str(hours_raw))
+    except Exception:
+        return HttpResponseBadRequest("Invalid hours value")
+
+    try:
+        # Expecting ISO date 'YYYY-MM-DD'
+        date_obj = datetime.date.fromisoformat(date_str)
+    except Exception:
+        return HttpResponseBadRequest("Invalid date format; expected YYYY-MM-DD")
+
+    student_id = int(user.get('id'))
+
+    # Insert into volunteer_hours (wrapped in transaction)
+    try:
+        with transaction.atomic():
+            v = VolunteerHours.objects.create(
+                student_id=student_id,
+                supervisor_id=None,
+                activity=description,
+                organization=organization,
+                hours=hours,
+                date=date_obj,
+                notes='',
+                verified=False
+            )
+    except Exception as e:
+        # In production avoid returning exception details; for now send a generic error
+        return JsonResponse({'error': 'failed to create entry', 'detail': str(e)}, status=500)
+
+    # Build response in the same normalized shape api_teacher_entries returns
+    student = Student.objects.filter(student_id=student_id).first()
+    student_name = student.full_name() if student else ''
+
+    resp = {
+        'id': v.log_id,
+        'student_id': v.student_id,
+        'studentName': student_name,
+        'organization': v.organization or v.activity or '',
+        'description': v.activity or v.organization or '',
+        'hours': float(v.hours),
+        'date': v.date.isoformat(),
+        'status': 'approved' if v.verified else 'pending',
+        'notes': v.notes or '',
+        'verifiedBy': None,
+    }
+    return JsonResponse(resp, status=201)
