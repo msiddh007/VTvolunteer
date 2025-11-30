@@ -25,15 +25,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-only-key")
 DEBUG = True
-
-DATABASES = {
-    "default": dj_database_url.parse(
-        os.getenv("DATABASE_URL", "postgresql://localhost:5432/postgres"),
-        conn_max_age=600,  # keep-alive for performance
-        ssl_require=os.getenv("DB_SSL_REQUIRE", "False").lower() == "true",
-    )
-}
-
+load_dotenv(os.path.join(BASE_DIR, '.env'))
+print("SUPABASE_HOST=", os.getenv("SUPABASE_HOST"))
 
 ALLOWED_HOSTS = []
 
@@ -86,14 +79,19 @@ WSGI_APPLICATION = 'volunteer.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": "volunteerdb",     # your DB name
-        "USER": "postgres",    # your DB user
-        "PASSWORD": "",
-        "HOST": "localhost",        # or a remote host/IP
-        "PORT": "5432",             # change if non-standard
+        "HOST": os.getenv("SUPABASE_HOST"),
+        "PORT": os.getenv("SUPABASE_PORT", "5432"),
+        "NAME": os.getenv("SUPABASE_DB"),
+        "USER": os.getenv("SUPABASE_USER"),
+        "PASSWORD": os.getenv("SUPABASE_PASSWORD"),
+        "OPTIONS": {
+            "sslmode": "require"
+        }
     }
 }
 

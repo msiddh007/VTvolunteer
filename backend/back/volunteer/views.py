@@ -6,41 +6,20 @@ from django.views.decorators.http import require_GET, require_POST
 from django.views.decorators.csrf import csrf_exempt
 from django.db.models import F, Value as V, CharField
 from .models import VolunteerHours, Student, Supervisor, UserAccount
-from django.contrib.auth.hashers import check_password
+
 from django.db.models.functions import Concat
 import json
 import logging
 
-
-logger = logging.getLogger(__name__)
-
-# ---------- Authentication endpoints ----------
-
-from django.http import JsonResponse, HttpResponseBadRequest
-from django.views.decorators.http import require_POST
-from django.views.decorators.csrf import csrf_exempt
 from django.contrib.auth.hashers import check_password, identify_hasher
 from django.conf import settings
 from django.db import connection
-import json
-import logging
+
 
 from .models import Student, Supervisor, UserAccount
 
 logger = logging.getLogger(__name__)
 
-from django.http import JsonResponse, HttpResponseBadRequest
-from django.views.decorators.http import require_POST
-from django.views.decorators.csrf import csrf_exempt
-from django.contrib.auth.hashers import check_password, identify_hasher
-from django.conf import settings
-from django.db import connection
-import json
-import logging
-
-from .models import Student, Supervisor, UserAccount
-
-logger = logging.getLogger(__name__)
 
 @csrf_exempt
 @require_POST
