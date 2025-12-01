@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 
+
 // Load Geist Sans font and assign to a CSS variable
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -40,3 +41,5 @@ export default function RootLayout({
     </html>
   );
 }
+
+
