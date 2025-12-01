@@ -6,11 +6,11 @@ from django.views.decorators.http import require_GET, require_POST
 from django.views.decorators.csrf import csrf_exempt
 from django.db.models import F, Value as V, CharField
 from .models import VolunteerHours, Student, Supervisor, UserAccount
-
+from django.utils import timezone
 from django.db.models.functions import Concat
 import json
 import logging
-
+import bcrypt  # pip install bcrypt
 from django.contrib.auth.hashers import check_password, identify_hasher
 from django.conf import settings
 from django.db import connection
@@ -21,6 +21,131 @@ from .models import Student, Supervisor, UserAccount
 logger = logging.getLogger(__name__)
 
 
+_have_bcrypt = True
+@csrf_exempt
+def _hash_password(password: str) -> str:
+    """
+    Hash the password. If bcrypt is available use it and return the bcrypt hash
+    string (utf-8). Otherwise use Django's make_password (default hasher).
+    """
+    if _have_bcrypt:
+        hashed = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt())
+        return hashed.decode("utf-8")
+    
+@csrf_exempt
+def create_account(request):
+    """
+    POST /api/create-account/
+    Body (json): {
+      "email": "...",
+      "password": "...",
+      "first_name": "...",        # optional
+      "last_name": "...",         # optional
+      "grade_level": 10,          # optional integer (or string numeric)
+      "phone": "..."              # optional
+    }
+
+    Behavior:
+    - Validates email (must end with .edu) and password (>=8 chars).
+    - Attempts to find an existing Student by email (case-insensitive).
+    - If no Student exists, will create a new Student record using provided fields.
+    - Ensures no existing UserAccount exists for the Student (or Supervisor with same email).
+    - Creates a new UserAccount linked to the Student.
+    - Returns 201 with {"success": True, "user_id": <id>} on success.
+    """
+    if request.method != "POST":
+        return HttpResponseNotAllowed(permitted_methods=["POST"])
+
+    try:
+        payload = json.loads(request.body.decode("utf-8") or "{}")
+    except json.JSONDecodeError:
+        return HttpResponseBadRequest("Invalid JSON body")
+
+    email = (payload.get("email") or "").strip()
+    password = payload.get("password") or ""
+
+    # Basic validations
+    if not email or not email.lower().endswith(".edu"):
+        return JsonResponse({"error": "valid .edu email is required"}, status=400)
+
+    if not password:
+        return JsonResponse({"error": "password is required"}, status=400)
+
+    if len(password) < 8:
+        return JsonResponse({"error": "password must be at least 8 characters"}, status=400)
+
+    # Optional fields for creating Student
+    first_name = (payload.get("first_name") or "").strip() or None
+    last_name = (payload.get("last_name") or "").strip() or None
+    phone = (payload.get("phone") or "").strip() or None
+
+    # Normalize grade_level: accept int or numeric string; if empty -> None
+    grade_level_raw = payload.get("grade_level", None)
+    grade_level = None
+    if grade_level_raw is not None and grade_level_raw != "":
+        try:
+            # allow string numbers too
+            grade_level = int(grade_level_raw)
+        except (ValueError, TypeError):
+            return JsonResponse({"error": "grade_level must be an integer"}, status=400)
+
+    try:
+        # Use transaction to ensure student + useraccount are created atomically
+        with transaction.atomic():
+            # Try to find existing Student
+            student = Student.objects.filter(email__iexact=email).first()
+            supervisor = None
+
+            if not student:
+                # Try to find supervisor with the same email
+                supervisor = Supervisor.objects.filter(email__iexact=email).first()
+
+            # If neither student nor supervisor exists, create a new Student from provided data
+            if not student:
+                # Create student record
+                try:
+                    student = Student.objects.create(
+                        first_name=first_name or "",
+                        last_name=last_name or "",
+                        email=email,
+                        phone=phone,
+                        grade_level=grade_level,
+                        created_at=timezone.now(),
+                    )
+                except InterruptedError as ie:
+                    logger.exception("InterruptedError creating Student: %s", ie)
+                    return JsonResponse({"error": "unable to create student (possible duplicate email)"}, status=400)
+
+            # If supervisor exists and also has a UserAccount, disallow creating an account for same email
+            if supervisor:
+                sup_account_exists = UserAccount.objects.filter(supervisor=supervisor).exists()
+                if sup_account_exists:
+                    return JsonResponse({"error": "An account already exists for this supervisor"}, status=400)
+
+            # Ensure no existing UserAccount for this student
+            if UserAccount.objects.filter(student=student).exists():
+                return JsonResponse({"error": "An account already exists for this student"}, status=400)
+
+            # Hash the password
+            hashed = _hash_password(password)
+            algo = "bcrypt" if _have_bcrypt else "django_default"
+
+            # Create the UserAccount linked to the student
+            ua = UserAccount(
+                student=student,
+                supervisor=None,
+                hashed_password=hashed,
+                password_algo=algo,
+                is_active=True,
+            )
+            ua.save()
+
+            return JsonResponse({"success": True, "user_id": ua.id}, status=201)
+
+    except Exception as exc:
+        logger.exception("Failed to create account: %s", exc)
+        return JsonResponse({"error": "internal server error"}, status=500)
+    
 @csrf_exempt
 @require_POST
 def api_auth_login(request):
@@ -388,3 +513,30 @@ def api_student_create_entry(request):
         'verifiedBy': None,
     }
     return JsonResponse(resp, status=201)
+
+
+@require_GET
+def check_email(request):
+    # Read email from query string: /check-email?email=test@gmail.com
+    email = request.GET.get("email")
+
+    if not email:
+        return JsonResponse({"error": "Email query parameter is required"}, status=400)
+
+    # Check Student table
+    student_exists = Student.objects.filter(email=email).exists()
+
+    # Check Supervisor table
+    supervisor_exists = Supervisor.objects.filter(email=email).exists()
+
+    # Check UserAccount table (email stored in related models)
+    user_exists = (
+        UserAccount.objects.filter(student__email=email).exists() or
+        UserAccount.objects.filter(supervisor__email=email).exists()
+    )
+
+    in_use = student_exists or supervisor_exists or user_exists
+    eduemail = False
+    if email[-3:] == "edu":
+        eduemail = True
+    return JsonResponse({"in_use": in_use, "eduemail": eduemail}, status=200)

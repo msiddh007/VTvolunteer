@@ -26,7 +26,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-only-key")
 DEBUG = True
 load_dotenv(os.path.join(BASE_DIR, '.env'))
-print("SUPABASE_HOST=", os.getenv("SUPABASE_HOST"))
+
 
 ALLOWED_HOSTS = []
 
