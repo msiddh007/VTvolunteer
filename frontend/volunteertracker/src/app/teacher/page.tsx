@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -297,4 +298,11 @@ export default function TeacherDashboard() {
       </div>
     </div>
   );
+=======
+// app/teacher/page.tsx
+import TeacherDashboard from "@/components/TeacherDashboard";
+
+export default function TeacherPage() {
+  return <TeacherDashboard />;
+>>>>>>> 0a5557bd48ad2ad72ac238f6826341ca32dcb372
 }
