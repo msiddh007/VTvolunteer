@@ -34,6 +34,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
+      <title>Volunteer Hour Tracker</title>
         <AuthProvider>
           {children}
         </AuthProvider>
