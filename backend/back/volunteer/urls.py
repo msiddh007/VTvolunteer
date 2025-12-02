@@ -16,4 +16,9 @@ urlpatterns = [
     # Student create/update entry
     path('api/student/entries/', api_student_create_entry, name='api_student_create_entry'),
     path('api/student/entries/<int:log_id>/', api_student_update_entry, name='api_student_update_entry'),
+
+    # Admin endpoints
+    path('api/admin/users/', api_admin_list_users, name='api_admin_list_users'),
+    path('api/admin/users/<int:user_id>/', api_admin_update_user, name='api_admin_update_user'),
+    path('api/admin/users/<int:user_id>/delete/', api_admin_delete_user, name='api_admin_delete_user'),
 ]

@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -12,13 +11,28 @@ interface StudentSummary {
   pendingHours: number;
 }
 
+interface User {
+  id: number;
+  type: 'student' | 'supervisor';
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  gradeLevel?: number;
+  hasAccount: boolean;
+  isActive: boolean;
+  createdAt: string | null;
+}
+
 export default function SchoolDashboard() {
   const [entries, setEntries] = useState<VolunteerEntry[]>([]);
-  const [view, setView] = useState<'overview' | 'students' | 'entries'>('overview');
+  const [users, setUsers] = useState<User[]>([]);
+  const [view, setView] = useState<'overview' | 'students' | 'entries' | 'users'>('overview');
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
 
-  // Normalizer to match the shape the UI expects (same logic as TeacherDashboard)
+  // Normalizer to match the shape the UI expects
   const normalizeEntry = (raw: any): VolunteerEntry => {
     return {
       id: String(raw.id ?? raw.log_id ?? raw.pk ?? raw.uuid ?? ''),
@@ -64,26 +78,83 @@ export default function SchoolDashboard() {
     }
   };
 
+  const fetchUsers = async () => {
+    try {
+      const resp = await fetch('/api/admin/users', {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+      });
+
+      if (!resp.ok) {
+        throw new Error(`Failed to fetch users: ${resp.status}`);
+      }
+
+      const data = await resp.json();
+      setUsers(data.users || []);
+    } catch (err: any) {
+      console.error('Failed to load users:', err);
+      setError(err?.message ?? String(err));
+    }
+  };
+
+  const deleteUser = async (userId: number, userType: string) => {
+    if (!confirm(`Are you sure you want to delete this ${userType} account?`)) return;
+
+    try {
+      const resp = await fetch(`/api/admin/users/${userId}/delete/?type=${userType}`, {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      });
+
+      if (!resp.ok) {
+        throw new Error('Failed to delete user');
+      }
+
+      await fetchUsers();
+    } catch (err: any) {
+      alert('Error: ' + (err?.message ?? String(err)));
+    }
+  };
+
+  const toggleUserStatus = async (user: User) => {
+    try {
+      const resp = await fetch(`/api/admin/users/${user.id}/?type=${user.type}`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: !user.isActive }),
+      });
+
+      if (!resp.ok) {
+        throw new Error('Failed to update user status');
+      }
+
+      await fetchUsers();
+    } catch (err: any) {
+      alert('Error: ' + (err?.message ?? String(err)));
+    }
+  };
+
   useEffect(() => {
     fetchEntries();
+    fetchUsers();
   }, []);
 
-  // Utility to detect "rejected" token inside notes (case-insensitive)
+  // Utility functions
   const notesContainRejected = (entry: VolunteerEntry) =>
     (entry.notes || '').toString().toLowerCase().includes('rejected');
 
-  // Helper to format hours with exactly two decimals (prevents rounding surprises)
   const formatHours = (n: number) => {
     const num = Number(n) || 0;
     return Number.isFinite(num) ? num.toFixed(2) : '0.00';
   };
 
-  // Calculate statistics (treat notes-marked rejected as rejected, not pending)
+  // Calculate statistics
   const totalStudents = new Set(entries.map(e => e.studentId)).size;
   const totalHours = entries.reduce((sum, e) => sum + (Number(e.hours) || 0), 0);
   const pendingEntries = entries.filter(e => e.status === 'pending' && !notesContainRejected(e)).length;
   const approvedEntries = entries.filter(e => e.status === 'approved').length;
-  const rejectedEntries = entries.filter(e => e.status === 'rejected' || notesContainRejected(e)).length;
 
   // Generate student summaries
   const studentSummaries: StudentSummary[] = Array.from(
@@ -102,12 +173,11 @@ export default function SchoolDashboard() {
     };
   }).sort((a, b) => b.approvedHours - a.approvedHours);
 
-  // Small helper to safely format dates
   const formatDate = (d: string) => {
     try {
       if (!d) return '';
       const dt = new Date(d);
-      if (isNaN(dt.getTime())) return d; // fallback to raw
+      if (isNaN(dt.getTime())) return d;
       return dt.toLocaleDateString();
     } catch {
       return d;
@@ -123,14 +193,14 @@ export default function SchoolDashboard() {
         <div className="flex items-center justify-between mb-4">
           <div>
             <button
-              onClick={fetchEntries}
+              onClick={() => { fetchEntries(); fetchUsers(); }}
               className="px-3 py-1 rounded-md bg-gray-200 hover:bg-gray-300"
             >
               Refresh
             </button>
           </div>
           <div>
-            {loading && <span className="text-sm text-gray-600">Loading entries...</span>}
+            {loading && <span className="text-sm text-gray-600">Loading...</span>}
             {error && <span className="text-sm text-red-600 ml-4">Error: {error}</span>}
           </div>
         </div>
@@ -150,21 +220,21 @@ export default function SchoolDashboard() {
             <div className="text-2xl font-bold text-white">{pendingEntries}</div>
           </div>
           <div className="p-4 rounded-lg shadow-md" style={{ backgroundColor: '#75787b' }}>
-            <div className="text-sm text-white">Approved Entries</div>
-            <div className="text-2xl font-bold text-white">{approvedEntries}</div>
+            <div className="text-sm text-white">Total Users</div>
+            <div className="text-2xl font-bold text-white">{users.length}</div>
           </div>
         </div>
 
         {/* View Tabs */}
         <div className="flex gap-2 mb-6">
-          {(['overview', 'students', 'entries'] as const).map((tab) => (
+          {(['overview', 'students', 'entries', 'users'] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setView(tab)}
               className={`px-4 py-2 rounded-md font-medium transition-colors ${
                 view === tab
                   ? 'text-white'
-                  : 'bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600'
+                  : 'bg-gray-200 hover:bg-gray-300'
               }`}
               style={view === tab ? { backgroundColor: '#861F41' } : {}}
             >
@@ -220,18 +290,10 @@ export default function SchoolDashboard() {
             <table className="w-full">
               <thead style={{ backgroundColor: '#861F41' }}>
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">
-                    Student Name
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">
-                    Total Hours
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">
-                    Approved Hours
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">
-                    Pending Hours
-                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Student Name</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Total Hours</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Approved Hours</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Pending Hours</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
@@ -239,18 +301,12 @@ export default function SchoolDashboard() {
                   <tr key={student.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap font-medium" style={{ color: '#000000' }}>{student.name}</td>
                     <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#000000' }}>{formatHours(student.totalHours)}</td>
-                    <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#22c55e' }}>
-                      {formatHours(student.approvedHours)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#eab308' }}>
-                      {formatHours(student.pendingHours)}
-                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#22c55e' }}>{formatHours(student.approvedHours)}</td>
+                    <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#eab308' }}>{formatHours(student.pendingHours)}</td>
                   </tr>
                 ))}
                 {studentSummaries.length === 0 && (
-                  <tr>
-                    <td colSpan={4} className="px-6 py-4 text-center text-sm text-gray-600">No students found.</td>
-                  </tr>
+                  <tr><td colSpan={4} className="px-6 py-4 text-center text-sm text-gray-600">No students found.</td></tr>
                 )}
               </tbody>
             </table>
@@ -263,24 +319,12 @@ export default function SchoolDashboard() {
             <table className="w-full">
               <thead style={{ backgroundColor: '#E5751F' }}>
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">
-                    Student
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">
-                    Organization
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">
-                    Hours
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">
-                    Date
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">
-                    Verified By
-                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Student</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Organization</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Hours</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Date</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Status</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Verified By</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
@@ -291,9 +335,7 @@ export default function SchoolDashboard() {
                       <td className="px-6 py-4 whitespace-nowrap font-medium" style={{ color: '#000000' }}>{entry.studentName}</td>
                       <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#000000' }}>{entry.organization}</td>
                       <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#000000' }}>{formatHours(entry.hours)}</td>
-                      <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#000000' }}>
-                        {formatDate(entry.date)}
-                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap" style={{ color: '#000000' }}>{formatDate(entry.date)}</td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                           effectiveStatus === 'approved' ? 'bg-green-500 text-white' :
@@ -303,16 +345,92 @@ export default function SchoolDashboard() {
                           {effectiveStatus.charAt(0).toUpperCase() + effectiveStatus.slice(1)}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm" style={{ color: '#000000' }}>
-                        {entry.verifiedBy || '-'}
-                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm" style={{ color: '#000000' }}>{entry.verifiedBy || '-'}</td>
                     </tr>
                   );
                 })}
                 {entries.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="px-6 py-4 text-center text-sm text-gray-600">No entries found.</td>
+                  <tr><td colSpan={6} className="px-6 py-4 text-center text-sm text-gray-600">No entries found.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Users View (Account Management) */}
+        {view === 'users' && (
+          <div className="rounded-lg shadow-lg overflow-hidden" style={{ backgroundColor: '#ffffff' }}>
+            <div className="p-4" style={{ backgroundColor: '#861F41' }}>
+              <h2 className="text-xl font-semibold text-white">User Account Management</h2>
+            </div>
+            <table className="w-full">
+              <thead style={{ backgroundColor: '#f3f4f6' }}>
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Name</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Email</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Type</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Grade</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Status</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-200">
+                {users.map((user) => (
+                  <tr key={`${user.type}-${user.id}`} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="font-medium" style={{ color: '#000000' }}>
+                        {user.firstName} {user.lastName}
+                      </div>
+                      <div className="text-sm" style={{ color: '#75787b' }}>
+                        {user.phone || '-'}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm" style={{ color: '#000000' }}>{user.email || '-'}</td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                        user.type === 'student' ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800'
+                      }`}>
+                        {user.type.charAt(0).toUpperCase() + user.type.slice(1)}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm" style={{ color: '#000000' }}>
+                      {user.type === 'student' ? (user.gradeLevel || '-') : 'N/A'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      {user.hasAccount ? (
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          user.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                        }`}>
+                          {user.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                      ) : (
+                        <span className="px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                          No Account
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm space-x-2">
+                      {user.hasAccount && (
+                        <>
+                          <button
+                            onClick={() => toggleUserStatus(user)}
+                            className="text-blue-600 hover:text-blue-800 font-medium"
+                          >
+                            {user.isActive ? 'Deactivate' : 'Activate'}
+                          </button>
+                          <button
+                            onClick={() => deleteUser(user.id, user.type)}
+                            className="text-red-600 hover:text-red-800 font-medium"
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )}
+                    </td>
                   </tr>
+                ))}
+                {users.length === 0 && (
+                  <tr><td colSpan={6} className="px-6 py-4 text-center text-sm text-gray-600">No users found.</td></tr>
                 )}
               </tbody>
             </table>
@@ -321,11 +439,4 @@ export default function SchoolDashboard() {
       </div>
     </div>
   );
-=======
-// app/school/page.tsx
-import SchoolDashboard from "@/components/SchoolDashboard";
-
-export default function SchoolPage() {
-  return <SchoolDashboard />;
->>>>>>> 0a5557bd48ad2ad72ac238f6826341ca32dcb372
 }
