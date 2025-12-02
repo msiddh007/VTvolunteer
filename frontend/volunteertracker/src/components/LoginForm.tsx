@@ -49,7 +49,7 @@ export default function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white text-black"
                 placeholder="you@example.com"
               />
             </div>
@@ -61,7 +61,7 @@ export default function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white text-black"
                 placeholder="Your password"
               />
             </div>

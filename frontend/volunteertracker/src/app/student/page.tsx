@@ -489,25 +489,25 @@ function EntryForm({ onAdd, submitting }: { onAdd: (payload: { organization: str
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium mb-1" style={{ color: '#000000' }}>Organization</label>
-          <input value={organization} onChange={(e) => setOrganization(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white" required />
+          <input value={organization} onChange={(e) => setOrganization(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-black" required />
         </div>
         <div>
           <label className="block text-sm font-medium mb-1" style={{ color: '#000000' }}>Description</label>
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white" rows={3} required />
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-black" rows={3} required />
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium mb-1" style={{ color: '#000000' }}>Hours</label>
-            <input type="number" step="0.5" value={hours} onChange={(e) => setHours(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white" required />
+            <input type="number" step="0.5" value={hours} onChange={(e) => setHours(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-black" required />
           </div>
           <div>
             <label className="block text-sm font-medium mb-1" style={{ color: '#000000' }}>Date</label>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white" required />
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-black" required />
           </div>
         </div>
         <div>
           <label className="block text-sm font-medium mb-1" style={{ color: '#000000' }}>Reflection (Optional)</label>
-          <textarea value={reflection} onChange={(e) => setReflection(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white" rows={3} placeholder="Reflect on your volunteer experience..." />
+          <textarea value={reflection} onChange={(e) => setReflection(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-black" rows={3} placeholder="Reflect on your volunteer experience..." />
         </div>
 
         {localError && <div className="text-sm text-red-600">{localError}</div>}
