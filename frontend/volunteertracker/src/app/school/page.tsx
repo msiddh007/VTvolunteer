@@ -82,67 +82,67 @@ export default function SchoolDashboard() {
     }
   };
 
-  const fetchUsers = async () => {
-    try {
-      const resp = await fetch('/api/admin/users', {
-        method: 'GET',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-      });
+  // const fetchUsers = async () => {
+  //   try {
+  //     const resp = await fetch('/api/admin/users', {
+  //       method: 'GET',
+  //       credentials: 'same-origin',
+  //       headers: { 'Content-Type': 'application/json' },
+  //     });
 
-      if (!resp.ok) {
-        throw new Error(`Failed to fetch users: ${resp.status}`);
-      }
+  //     if (!resp.ok) {
+  //       throw new Error(`Failed to fetch users: ${resp.status}`);
+  //     }
 
-      const data = await resp.json();
-      setUsers(data.users || []);
-    } catch (err: any) {
-      console.error('Failed to load users:', err);
-      setError(err?.message ?? String(err));
-    }
-  };
+  //     const data = await resp.json();
+  //     setUsers(data.users || []);
+  //   } catch (err: any) {
+  //     console.error('Failed to load users:', err);
+  //     setError(err?.message ?? String(err));
+  //   }
+  // };
 
-  const deleteUser = async (userId: number, userType: string) => {
-    if (!confirm(`Are you sure you want to delete this ${userType} account?`)) return;
+  // const deleteUser = async (userId: number, userType: string) => {
+  //   if (!confirm(`Are you sure you want to delete this ${userType} account?`)) return;
 
-    try {
-      const resp = await fetch(`/api/admin/users/${userId}/delete/?type=${userType}`, {
-        method: 'DELETE',
-        credentials: 'same-origin',
-      });
+  //   try {
+  //     const resp = await fetch(`/api/admin/users/${userId}/delete/?type=${userType}`, {
+  //       method: 'DELETE',
+  //       credentials: 'same-origin',
+  //     });
 
-      if (!resp.ok) {
-        throw new Error('Failed to delete user');
-      }
+  //     if (!resp.ok) {
+  //       throw new Error('Failed to delete user');
+  //     }
 
-      await fetchUsers();
-    } catch (err: any) {
-      alert('Error: ' + (err?.message ?? String(err)));
-    }
-  };
+  //     await fetchUsers();
+  //   } catch (err: any) {
+  //     alert('Error: ' + (err?.message ?? String(err)));
+  //   }
+  // };
 
-  const toggleUserStatus = async (user: User) => {
-    try {
-      const resp = await fetch(`/api/admin/users/${user.id}/?type=${user.type}`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isActive: !user.isActive }),
-      });
+  // const toggleUserStatus = async (user: User) => {
+  //   try {
+  //     const resp = await fetch(`/api/admin/users/${user.id}/?type=${user.type}`, {
+  //       method: 'POST',
+  //       credentials: 'same-origin',
+  //       headers: { 'Content-Type': 'application/json' },
+  //       body: JSON.stringify({ isActive: !user.isActive }),
+  //     });
 
-      if (!resp.ok) {
-        throw new Error('Failed to update user status');
-      }
+  //     if (!resp.ok) {
+  //       throw new Error('Failed to update user status');
+  //     }
 
-      await fetchUsers();
-    } catch (err: any) {
-      alert('Error: ' + (err?.message ?? String(err)));
-    }
-  };
+  //     await fetchUsers();
+  //   } catch (err: any) {
+  //     alert('Error: ' + (err?.message ?? String(err)));
+  //   }
+  // };
 
   useEffect(() => {
     fetchEntries();
-    fetchUsers();
+    //fetchUsers();
   }, []);
 
   // Utility functions
@@ -215,15 +215,15 @@ export default function SchoolDashboard() {
         <div className="flex items-center justify-between mb-4">
           <div>
             <button
-              onClick={() => { fetchEntries(); fetchUsers(); }}
-              className="px-3 py-1 rounded-md bg-gray-200 hover:bg-gray-300"
+              onClick={() => { fetchEntries(); /*fetchUsers();*/ }}
+              className="px-3 py-1 rounded-md bg-gray-600 hover:bg-gray-700"
             >
               Refresh
             </button>
           </div>
           <div>
             {loading && <span className="text-sm text-gray-600">Loading...</span>}
-            {error && <span className="text-sm text-red-600 ml-4">Error: {error}</span>}
+            {/* {error && <span className="text-sm text-red-600 ml-4">Error: {error}</span>} */}
           </div>
         </div>
 
@@ -256,7 +256,7 @@ export default function SchoolDashboard() {
               className={`px-4 py-2 rounded-md font-medium transition-colors ${
                 view === tab
                   ? 'text-white'
-                  : 'bg-gray-200 hover:bg-gray-300'
+                  : 'bg-gray-600 hover:bg-gray-700'
               }`}
               style={view === tab ? { backgroundColor: '#861F41' } : {}}
             >
@@ -432,7 +432,7 @@ export default function SchoolDashboard() {
                       )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm space-x-2">
-                      {user.hasAccount && (
+                      {/* {user.hasAccount && (
                         <>
                           <button
                             onClick={() => toggleUserStatus(user)}
@@ -447,7 +447,7 @@ export default function SchoolDashboard() {
                             Delete
                           </button>
                         </>
-                      )}
+                      )} */}
                     </td>
                   </tr>
                 ))}
