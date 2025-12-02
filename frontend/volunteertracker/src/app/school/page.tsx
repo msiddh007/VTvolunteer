@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { VolunteerEntry } from '@/types';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface StudentSummary {
   id: string;
@@ -25,6 +27,8 @@ interface User {
 }
 
 export default function SchoolDashboard() {
+  const router = useRouter();
+  const { logout } = useAuth();
   const [entries, setEntries] = useState<VolunteerEntry[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [view, setView] = useState<'overview' | 'students' | 'entries' | 'users'>('overview');
@@ -187,7 +191,25 @@ export default function SchoolDashboard() {
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#fef0f5', width: '100vw', position: 'absolute', left: 0, top: 0, overflowX: 'hidden' }}>
       <div className="max-w-7xl mx-auto p-6">
-        <h1 className="text-3xl font-bold mb-8" style={{ color: '#861F41' }}>School Admin Dashboard</h1>
+        <div className="flex justify-between items-center mb-8">
+          <h1 className="text-3xl font-bold" style={{ color: '#861F41' }}>School Admin Dashboard</h1>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => router.push('/')}
+              className="px-4 py-2 rounded-md bg-white border-2 font-medium transition-colors hover:bg-gray-50"
+              style={{ borderColor: '#861F41', color: '#861F41' }}
+            >
+              ← Back
+            </button>
+            <button
+              onClick={() => void logout()}
+              className="px-4 py-2 rounded-md bg-white border-2 font-medium transition-colors hover:bg-gray-50"
+              style={{ borderColor: '#E5751F', color: '#E5751F' }}
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
 
         {/* Refresh / Loading / Error */}
         <div className="flex items-center justify-between mb-4">

@@ -1,13 +1,15 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { VolunteerEntry, StudentStats } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
 export default function StudentDashboard() {
-  const { isAuthenticated, user } = useAuth();
+  const router = useRouter();
+  const { isAuthenticated, user, logout } = useAuth();
 
   const [entries, setEntries] = useState<VolunteerEntry[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -301,13 +303,29 @@ export default function StudentDashboard() {
               {user?.email ?? ''}
             </div>
           </div>
-          <button
-            onClick={() => setReadOnlyMode(!readOnlyMode)}
-            className="px-4 py-2 rounded-md text-white font-medium transition-colors"
-            style={{ backgroundColor: readOnlyMode ? '#75787b' : '#861F41' }}
-          >
-            {readOnlyMode ? 'Switch to Student Mode' : 'Switch to Parent View'}
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setReadOnlyMode(!readOnlyMode)}
+              className="px-4 py-2 rounded-md text-white font-medium transition-colors"
+              style={{ backgroundColor: readOnlyMode ? '#75787b' : '#861F41' }}
+            >
+              {readOnlyMode ? 'Switch to Student Mode' : 'Switch to Parent View'}
+            </button>
+            <button
+              onClick={() => router.push('/')}
+              className="px-4 py-2 rounded-md bg-white border-2 font-medium transition-colors hover:bg-gray-50"
+              style={{ borderColor: '#861F41', color: '#861F41' }}
+            >
+              ← Back
+            </button>
+            <button
+              onClick={() => void logout()}
+              className="px-4 py-2 rounded-md bg-white border-2 font-medium transition-colors hover:bg-gray-50"
+              style={{ borderColor: '#E5751F', color: '#E5751F' }}
+            >
+              Sign Out
+            </button>
+          </div>
         </div>
 
         {loading && <div className="mb-4 text-sm" style={{ color: '#75787b' }}>Loading your hours...</div>}
