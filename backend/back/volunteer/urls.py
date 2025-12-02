@@ -13,6 +13,7 @@ urlpatterns = [
     path("api/teacher/entries/", teacher_entries, name="teacher-entries"),
     path("api/teacher/verify/", verify_volunteer_log, name="verify_volunteer_log"),
 
-    # Student create entry (new)
+    # Student create/update entry
     path('api/student/entries/', api_student_create_entry, name='api_student_create_entry'),
+    path('api/student/entries/<int:log_id>/', api_student_update_entry, name='api_student_update_entry'),
 ]

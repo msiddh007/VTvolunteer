@@ -408,6 +408,7 @@ def teacher_entries(request):
             "hours",
             "date",
             "notes",
+            "reflection",
             "verified",
         )
     )
@@ -432,6 +433,7 @@ def teacher_entries(request):
             "status": "approved" if r["verified"] and not (r["notes"] or "").lower().__contains__("rejected")
                       else ("rejected" if r["verified"] else "pending"),
             "notes": r["notes"] or "",
+            "reflection": r.get("reflection") or "",
           })
     return JsonResponse({"entries": data}, status=200, safe=False)
 
@@ -441,7 +443,7 @@ def teacher_entries(request):
 def api_student_create_entry(request):
     """
     POST /api/student/entries
-    Body: { organization, description, hours, date }
+    Body: { organization, description, hours, date, reflection }
     - Requires a logged-in student in request.session['user'] with role == 'student'
     - Creates a new row in volunteer_hours and returns the created entry as JSON (same shape as api_teacher_entries)
     """
@@ -461,6 +463,7 @@ def api_student_create_entry(request):
     description = (payload.get('description') or '').strip()
     hours_raw = payload.get('hours')
     date_str = payload.get('date')
+    reflection = (payload.get('reflection') or '').strip()
 
     if not organization or not description or hours_raw in (None, '') or not date_str:
         return HttpResponseBadRequest("organization, description, hours, and date are required")
@@ -490,6 +493,7 @@ def api_student_create_entry(request):
                 hours=hours,
                 date=date_obj,
                 notes='',
+                reflection=reflection or '',
                 verified=False
             )
     except Exception as e:
@@ -510,9 +514,85 @@ def api_student_create_entry(request):
         'date': v.date.isoformat(),
         'status': 'approved' if v.verified else 'pending',
         'notes': v.notes or '',
+        'reflection': v.reflection or '',
         'verifiedBy': None,
     }
     return JsonResponse(resp, status=201)
+
+
+@csrf_exempt
+def api_student_update_entry(request, log_id):
+    """
+    PUT/PATCH /api/student/entries/<log_id>
+    Body: { organization, description, hours, date, reflection } (all optional)
+    - Requires a logged-in student in request.session['user'] with role == 'student'
+    - Updates an existing volunteer_hours entry
+    - Student can only update their own entries
+    """
+    if request.method not in ('PUT', 'PATCH'):
+        return HttpResponseNotAllowed(permitted_methods=['PUT', 'PATCH'])
+
+    # Check session user
+    user = request.session.get('user')
+    if not user:
+        return JsonResponse({'error': 'Authentication required'}, status=401)
+    if user.get('role') != 'student':
+        return JsonResponse({'error': 'Only students may update entries'}, status=403)
+
+    try:
+        payload = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        return HttpResponseBadRequest("Invalid JSON body")
+
+    student_id = int(user.get('id'))
+
+    # Find the entry and verify it belongs to this student
+    try:
+        entry = VolunteerHours.objects.get(log_id=log_id, student_id=student_id)
+    except VolunteerHours.DoesNotExist:
+        return JsonResponse({'error': 'Entry not found or access denied'}, status=404)
+
+    # Update fields if provided
+    if 'organization' in payload:
+        entry.organization = (payload.get('organization') or '').strip()
+    if 'description' in payload:
+        entry.activity = (payload.get('description') or '').strip()
+    if 'hours' in payload:
+        try:
+            entry.hours = Decimal(str(payload.get('hours')))
+        except Exception:
+            return HttpResponseBadRequest("Invalid hours value")
+    if 'date' in payload:
+        try:
+            entry.date = datetime.date.fromisoformat(payload.get('date'))
+        except Exception:
+            return HttpResponseBadRequest("Invalid date format; expected YYYY-MM-DD")
+    if 'reflection' in payload:
+        entry.reflection = (payload.get('reflection') or '').strip()
+
+    try:
+        entry.save()
+    except Exception as e:
+        return JsonResponse({'error': 'failed to update entry', 'detail': str(e)}, status=500)
+
+    # Build response
+    student = Student.objects.filter(student_id=student_id).first()
+    student_name = student.full_name() if student else ''
+
+    resp = {
+        'id': entry.log_id,
+        'student_id': entry.student_id,
+        'studentName': student_name,
+        'organization': entry.organization or '',
+        'description': entry.activity or '',
+        'hours': float(entry.hours),
+        'date': entry.date.isoformat(),
+        'status': 'approved' if entry.verified else 'pending',
+        'notes': entry.notes or '',
+        'reflection': entry.reflection or '',
+        'verifiedBy': None,
+    }
+    return JsonResponse(resp, status=200)
 
 
 @require_GET
