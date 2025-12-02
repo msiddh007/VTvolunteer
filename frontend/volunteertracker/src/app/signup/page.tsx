@@ -2,11 +2,9 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/contexts/AuthContext';
 
 export default function SignupPage() {
   const router = useRouter();
-  const auth = useAuth();
   const [email, setEmail] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -122,7 +120,7 @@ export default function SignupPage() {
       }
 
       // Build payload including new fields
-      const payload: Record<string, any> = {
+      const payload: Record<string, string | number | undefined> = {
         email: trimmedEmail,
         password,
         first_name: firstName.trim() || undefined,
@@ -166,9 +164,9 @@ export default function SignupPage() {
       setError(String(backendError));
       setIsLoading(false);
       return;
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Signup request failed', err);
-      setError(err?.message ?? 'Signup failed due to network error');
+      setError(err instanceof Error ? err.message : 'Signup failed due to network error');
       setIsLoading(false);
       return;
     }

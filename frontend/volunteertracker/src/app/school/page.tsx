@@ -30,25 +30,37 @@ export default function SchoolDashboard() {
   const router = useRouter();
   const { logout } = useAuth();
   const [entries, setEntries] = useState<VolunteerEntry[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
+  const [users] = useState<User[]>([]);
   const [view, setView] = useState<'overview' | 'students' | 'entries' | 'users'>('overview');
   const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [, setError] = useState<string | null>(null);
 
   // Normalizer to match the shape the UI expects
-  const normalizeEntry = (raw: any): VolunteerEntry => {
+  const normalizeEntry = (raw: Record<string, unknown>): VolunteerEntry => {
+    const getString = (value: unknown, ...fallbacks: unknown[]): string => {
+      for (const v of [value, ...fallbacks]) {
+        if (typeof v === 'string') return v;
+      }
+      return '';
+    };
+    const getStatus = (): 'pending' | 'approved' | 'rejected' => {
+      const status = raw.status ?? raw.verification_status;
+      if (typeof status === 'string' && ['pending', 'approved', 'rejected'].includes(status)) {
+        return status as 'pending' | 'approved' | 'rejected';
+      }
+      return 'pending';
+    };
     return {
       id: String(raw.id ?? raw.log_id ?? raw.pk ?? raw.uuid ?? ''),
-      studentId: raw.studentId ?? raw.student_id ?? raw.student ?? '',
-      studentName: raw.studentName ?? raw.student_name ?? raw.student_display ?? '',
-      organization: raw.organization ?? raw.org ?? '',
-      description: raw.description ?? raw.details ?? '',
+      studentId: getString(raw.studentId, raw.student_id, raw.student),
+      studentName: getString(raw.studentName, raw.student_name, raw.student_display),
+      organization: getString(raw.organization, raw.org),
+      description: getString(raw.description, raw.details),
       hours: Number(raw.hours ?? raw.hour_count ?? 0),
-      date: raw.date ?? raw.created_at ?? '',
-      status: (raw.status ?? raw.verification_status ?? 'pending'),
-      notes: raw.notes ?? '',
-      verifiedBy: raw.verified_by ?? raw.verifiedBy ?? '',
+      date: getString(raw.date, raw.created_at),
+      status: getStatus(),
+      notes: getString(raw.notes),
+      verifiedBy: getString(raw.verified_by, raw.verifiedBy),
     };
   };
 
@@ -74,9 +86,9 @@ export default function SchoolDashboard() {
       }
 
       setEntries(data.map(normalizeEntry));
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to load volunteer entries:', err);
-      setError(err?.message ?? String(err));
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
     }
@@ -143,6 +155,7 @@ export default function SchoolDashboard() {
   useEffect(() => {
     fetchEntries();
     //fetchUsers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Utility functions
@@ -158,7 +171,6 @@ export default function SchoolDashboard() {
   const totalStudents = new Set(entries.map(e => e.studentId)).size;
   const totalHours = entries.reduce((sum, e) => sum + (Number(e.hours) || 0), 0);
   const pendingEntries = entries.filter(e => e.status === 'pending' && !notesContainRejected(e)).length;
-  const approvedEntries = entries.filter(e => e.status === 'approved').length;
 
   // Generate student summaries
   const studentSummaries: StudentSummary[] = Array.from(

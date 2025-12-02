@@ -18,19 +18,35 @@ export default function StudentDashboard() {
   const [readOnlyMode, setReadOnlyMode] = useState(false); // For parent access
 
   // Helper to normalize incoming raw entry objects into the VolunteerEntry shape
-  const normalize = (raw: any): VolunteerEntry => ({
-    id: String(raw.id ?? raw.log_id ?? raw.pk ?? ''),
-    studentId: String(raw.student_id ?? raw.studentId ?? raw.student ?? ''),
-    studentName: raw.studentName ?? raw.student_name ?? raw.student_display ?? '',
-    organization: raw.organization ?? raw.activity ?? '',
-    description: raw.description ?? raw.activity ?? '',
-    hours: Number(raw.hours ?? raw.hour_count ?? 0),
-    date: raw.date ?? raw.created_at ?? '',
-    status: raw.status ?? raw.verification_status ?? (raw.verified ? 'approved' : 'pending'),
-    notes: raw.notes ?? '',
-    reflection: raw.reflection ?? '',
-    verifiedBy: raw.verifiedBy ?? raw.verified_by ?? '',
-  });
+  const normalize = (raw: Record<string, unknown>): VolunteerEntry => {
+    const getString = (value: unknown, ...fallbacks: unknown[]): string => {
+      for (const v of [value, ...fallbacks]) {
+        if (typeof v === 'string') return v;
+      }
+      return '';
+    };
+    const getStatus = (): 'pending' | 'approved' | 'rejected' => {
+      const status = raw.status ?? raw.verification_status;
+      if (typeof status === 'string' && ['pending', 'approved', 'rejected'].includes(status)) {
+        return status as 'pending' | 'approved' | 'rejected';
+      }
+      if (raw.verified === true) return 'approved';
+      return 'pending';
+    };
+    return {
+      id: String(raw.id ?? raw.log_id ?? raw.pk ?? ''),
+      studentId: String(raw.student_id ?? raw.studentId ?? raw.student ?? ''),
+      studentName: getString(raw.studentName, raw.student_name, raw.student_display),
+      organization: getString(raw.organization, raw.activity),
+      description: getString(raw.description, raw.activity),
+      hours: Number(raw.hours ?? raw.hour_count ?? 0),
+      date: getString(raw.date, raw.created_at),
+      status: getStatus(),
+      notes: getString(raw.notes),
+      reflection: getString(raw.reflection),
+      verifiedBy: getString(raw.verifiedBy, raw.verified_by),
+    };
+  };
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -63,8 +79,8 @@ export default function StudentDashboard() {
         const data = await resp.json();
         if (!Array.isArray(data)) throw new Error('Unexpected response format');
         if (mounted) setEntries(data.map(normalize));
-      } catch (err: any) {
-        if (mounted) setError(err?.message ?? String(err));
+      } catch (err: unknown) {
+        if (mounted) setError(err instanceof Error ? err.message : String(err));
       } finally {
         if (mounted) setLoading(false);
       }
@@ -72,6 +88,12 @@ export default function StudentDashboard() {
 
     return () => { mounted = false; };
   }, [isAuthenticated]);
+
+  // Filter entries to only those that belong to the logged-in user
+  const studentEntries = useMemo(() => {
+    if (!user || !isAuthenticated) return [];
+    return entries.filter(e => String(e.studentId) === String(user.id));
+  }, [entries, user, isAuthenticated]);
 
   if (!isAuthenticated) {
     return (
@@ -83,12 +105,6 @@ export default function StudentDashboard() {
       </div>
     );
   }
-
-  // Filter entries to only those that belong to the logged-in user
-  const studentEntries = useMemo(() => {
-    if (!user) return [];
-    return entries.filter(e => String(e.studentId) === String(user.id));
-  }, [entries, user]);
 
   // Utility to detect "rejected" token inside notes (case-insensitive)
   const notesContainRejected = (entry: VolunteerEntry) =>
@@ -128,18 +144,20 @@ export default function StudentDashboard() {
       });
 
       const text = await resp.text().catch(() => '');
-      let body: any = null;
+      let body: Record<string, unknown> | string | null = null;
       try { body = text ? JSON.parse(text) : null; } catch { body = text; }
 
       if (!resp.ok) {
-        const msg = body?.error ?? body?.detail ?? body ?? `Status ${resp.status}`;
-        throw new Error(msg);
+        const msg = (typeof body === 'object' && body !== null && ('error' in body || 'detail' in body)) 
+          ? (body.error || body.detail || `Status ${resp.status}`)
+          : (typeof body === 'string' ? body : `Status ${resp.status}`);
+        throw new Error(String(msg));
       }
 
-      const created = body;
-      setEntries(prev => [...prev, normalize(created)]);
-    } catch (err: any) {
-      setError(err?.message ?? String(err));
+      const created = typeof body === 'object' && body !== null ? body : {};
+      setEntries(prev => [...prev, normalize(created as Record<string, unknown>)]);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
       setSubmitting(false);
     }
@@ -182,7 +200,9 @@ export default function StudentDashboard() {
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const filename = `volunteer-entries-${user?.id ?? 'student'}-${new Date().toISOString().slice(0,10)}.csv`;
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     if ((navigator as any).msSaveBlob) { // IE10+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (navigator as any).msSaveBlob(blob, filename);
     } else {
       const link = document.createElement('a');
@@ -261,7 +281,7 @@ export default function StudentDashboard() {
       doc.text('Detailed Reflections', 14, 20);
 
       let yPos = 30;
-      entriesWithReflections.forEach((entry, idx) => {
+      entriesWithReflections.forEach((entry) => {
         if (yPos > 250) {
           doc.addPage();
           yPos = 20;
@@ -269,10 +289,10 @@ export default function StudentDashboard() {
 
         doc.setFontSize(12);
         doc.setTextColor(0, 0, 0);
-        doc.setFont(undefined, 'bold');
+        doc.setFont('helvetica', 'bold');
         doc.text(`${new Date(entry.date).toLocaleDateString()} - ${entry.organization}`, 14, yPos);
 
-        doc.setFont(undefined, 'normal');
+        doc.setFont('helvetica', 'normal');
         doc.setFontSize(10);
         yPos += 6;
         doc.text(`Hours: ${formatHours(entry.hours)} | Status: ${entry.status}`, 14, yPos);
@@ -525,7 +545,7 @@ function EntryForm({ onAdd, submitting }: { onAdd: (payload: { organization: str
       setDate('');
       setReflection('');
     } catch (err) {
-      setLocalError((err as any)?.message ?? 'Failed to submit entry');
+      setLocalError(err instanceof Error ? err.message : 'Failed to submit entry');
     }
   };
 

@@ -19,18 +19,31 @@ export default function TeacherDashboard() {
   const teacherName = 'Teacher Name'; // or fetch from user context
 
   // Normalize server entry to the VolunteerEntry shape expected by the UI
-  const normalizeEntry = (raw: any): VolunteerEntry => {
+  const normalizeEntry = (raw: Record<string, unknown>): VolunteerEntry => {
+    const getString = (value: unknown, ...fallbacks: unknown[]): string => {
+      for (const v of [value, ...fallbacks]) {
+        if (typeof v === 'string') return v;
+      }
+      return '';
+    };
+    const getStatus = (): 'pending' | 'approved' | 'rejected' => {
+      const status = raw.status ?? raw.verification_status;
+      if (typeof status === 'string' && ['pending', 'approved', 'rejected'].includes(status)) {
+        return status as 'pending' | 'approved' | 'rejected';
+      }
+      return 'pending';
+    };
     return {
       id: String(raw.id ?? raw.log_id ?? raw.pk ?? raw.uuid ?? ''),
-      studentId: raw.studentId ?? raw.student_id ?? raw.student ?? '',
-      studentName: raw.studentName ?? raw.student_name ?? raw.student_display ?? '',
-      organization: raw.organization ?? raw.org ?? '',
-      description: raw.description ?? raw.details ?? '',
+      studentId: getString(raw.studentId, raw.student_id, raw.student),
+      studentName: getString(raw.studentName, raw.student_name, raw.student_display),
+      organization: getString(raw.organization, raw.org),
+      description: getString(raw.description, raw.details),
       hours: Number(raw.hours ?? raw.hour_count ?? 0),
-      date: raw.date ?? raw.created_at ?? '',
-      status: (raw.status ?? raw.verification_status ?? 'pending'),
-      notes: raw.notes ?? '',
-      verifiedBy: raw.verified_by ?? raw.verifiedBy ?? '',
+      date: getString(raw.date, raw.created_at),
+      status: getStatus(),
+      notes: getString(raw.notes),
+      verifiedBy: getString(raw.verified_by, raw.verifiedBy),
     };
   };
 
@@ -56,9 +69,9 @@ export default function TeacherDashboard() {
       }
 
       setEntries(data.map(normalizeEntry));
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to load volunteer entries:', err);
-      setError(err?.message ?? String(err));
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
     }
@@ -66,6 +79,7 @@ export default function TeacherDashboard() {
 
   useEffect(() => {
     fetchEntries();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Helper to update a single entry in the entries state

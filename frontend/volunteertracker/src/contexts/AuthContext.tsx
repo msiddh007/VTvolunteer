@@ -26,7 +26,7 @@ function getCookie(name: string) {
   return match ? decodeURIComponent(match[2]) : null;
 }
 
-export const AuthProvider: React.FC<React.PropsWithChildren<{}>> = ({ children }) => {
+export const AuthProvider: React.FC<React.PropsWithChildren<object>> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [initialChecked, setInitialChecked] = useState<boolean>(false);

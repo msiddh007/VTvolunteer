@@ -20,9 +20,9 @@ export default function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
       await login(email.trim(), password);
       setIsLoading(false);
       onSuccess?.();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setIsLoading(false);
-      setError(err?.message ?? 'Login failed');
+      setError(err instanceof Error ? err.message : 'Login failed');
     }
   };
 
@@ -87,7 +87,7 @@ export default function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
 
             {/* Signup routing button */}
             <div className="pt-2 text-center">
-              <span className="text-sm mr-2" style={{ color: '#75787b' }}>Don't have an account?</span>
+              <span className="text-sm mr-2" style={{ color: '#75787b' }}>Don&apos;t have an account?</span>
               <button
                 type="button"
                 onClick={goToSignup}

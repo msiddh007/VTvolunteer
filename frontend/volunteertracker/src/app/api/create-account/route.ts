@@ -64,8 +64,8 @@ export async function POST(request: Request) {
     }
 
     // Required fields
-    const emailRaw = (payload as any).email;
-    const passwordRaw = (payload as any).password;
+    const emailRaw = (payload as Record<string, unknown>).email;
+    const passwordRaw = (payload as Record<string, unknown>).password;
 
     const email = sanitizeStringField(emailRaw);
     const password = typeof passwordRaw === 'string' && passwordRaw.length > 0 ? passwordRaw : undefined;
@@ -75,14 +75,14 @@ export async function POST(request: Request) {
     }
 
     // Optional fields from the new form
-    const first_name = sanitizeStringField((payload as any).first_name);
-    const last_name = sanitizeStringField((payload as any).last_name);
-    const phone = sanitizeStringField((payload as any).phone);
-    const grade_level_raw = (payload as any).grade_level;
+    const first_name = sanitizeStringField((payload as Record<string, unknown>).first_name);
+    const last_name = sanitizeStringField((payload as Record<string, unknown>).last_name);
+    const phone = sanitizeStringField((payload as Record<string, unknown>).phone);
+    const grade_level_raw = (payload as Record<string, unknown>).grade_level;
     const grade_level = sanitizeGradeField(grade_level_raw);
 
     // Build body to forward — only include fields that have defined values (allow explicit null for grade_level)
-    const forwardBody: Record<string, any> = {
+    const forwardBody: Record<string, string | number | null> = {
       email: email,
       password: password,
     };
@@ -118,7 +118,6 @@ export async function POST(request: Request) {
     return NextResponse.json(backendBody, { status: resp.status });
   } catch (err) {
     // Log server-side error for debugging (avoid logging passwords)
-    // eslint-disable-next-line no-console
     console.error('Error proxying create-account:', err);
     return NextResponse.json({ error: 'Bad gateway' }, { status: 502 });
   }
