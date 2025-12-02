@@ -43,6 +43,7 @@ class VolunteerHours(models.Model):
     hours = models.DecimalField(max_digits=5, decimal_places=2)
     date = models.DateField()
     notes = models.TextField(null=True, blank=True)
+    reflection = models.TextField(null=True, blank=True)
     verified = models.BooleanField(default=False)
     created_at = models.DateTimeField()
 

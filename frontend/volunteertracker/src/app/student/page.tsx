@@ -1,17 +1,21 @@
-<<<<<<< HEAD
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { VolunteerEntry, StudentStats } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 export default function StudentDashboard() {
-  const { isAuthenticated, user } = useAuth();
+  const router = useRouter();
+  const { isAuthenticated, user, logout } = useAuth();
 
   const [entries, setEntries] = useState<VolunteerEntry[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [readOnlyMode, setReadOnlyMode] = useState(false); // For parent access
 
   // Helper to normalize incoming raw entry objects into the VolunteerEntry shape
   const normalize = (raw: any): VolunteerEntry => ({
@@ -24,6 +28,7 @@ export default function StudentDashboard() {
     date: raw.date ?? raw.created_at ?? '',
     status: raw.status ?? raw.verification_status ?? (raw.verified ? 'approved' : 'pending'),
     notes: raw.notes ?? '',
+    reflection: raw.reflection ?? '',
     verifiedBy: raw.verifiedBy ?? raw.verified_by ?? '',
   });
 
@@ -109,7 +114,7 @@ export default function StudentDashboard() {
     .reduce((s, e) => s + (Number(e.hours) || 0), 0);
 
   // Called when EntryForm submits — posts to backend and appends returned entry to state
-  const handleAddEntry = async (payload: { organization: string; description: string; hours: number; date: string }) => {
+  const handleAddEntry = async (payload: { organization: string; description: string; hours: number; date: string; reflection?: string }) => {
     if (submitting) return;
     setSubmitting(true);
     setError(null);
@@ -147,7 +152,7 @@ export default function StudentDashboard() {
       return;
     }
 
-    const headers = ['id', 'student_id', 'studentName', 'organization', 'description', 'hours', 'date', 'status', 'notes', 'verifiedBy'];
+    const headers = ['id', 'student_id', 'studentName', 'organization', 'description', 'hours', 'date', 'status', 'notes', 'reflection', 'verifiedBy'];
     const rows = studentEntries.map(e => ([
       e.id,
       e.studentId,
@@ -158,6 +163,7 @@ export default function StudentDashboard() {
       e.date,
       e.status,
       e.notes ?? '',
+      e.reflection ?? '',
       e.verifiedBy ?? ''
     ]));
 
@@ -190,6 +196,100 @@ export default function StudentDashboard() {
     }
   };
 
+  // Export the logged-in student's entries to PDF
+  const exportPdf = () => {
+    if (!studentEntries || studentEntries.length === 0) {
+      return;
+    }
+
+    const doc = new jsPDF();
+
+    // Add title with VT colors
+    doc.setFontSize(20);
+    doc.setTextColor(134, 31, 65); // VT maroon
+    doc.text('Volunteer Hours Report', 14, 20);
+
+    // Add student info
+    doc.setFontSize(12);
+    doc.setTextColor(117, 120, 123); // Hokie stone
+    doc.text(`Student: ${user?.name ?? 'N/A'}`, 14, 30);
+    doc.text(`Email: ${user?.email ?? 'N/A'}`, 14, 37);
+    doc.text(`Report Date: ${new Date().toLocaleDateString()}`, 14, 44);
+
+    // Add statistics
+    doc.setFontSize(14);
+    doc.setTextColor(134, 31, 65);
+    doc.text('Summary Statistics', 14, 56);
+    doc.setFontSize(10);
+    doc.setTextColor(0, 0, 0);
+    doc.text(`Total Hours: ${formatHours(stats.totalHours)}`, 14, 63);
+    doc.text(`Approved Hours: ${formatHours(stats.approvedHours)}`, 14, 69);
+    doc.text(`Pending Hours: ${formatHours(stats.pendingHours)}`, 14, 75);
+    doc.text(`Rejected Entries: ${stats.rejectedEntries}`, 14, 81);
+
+    // Add entries table
+    const tableData = studentEntries.map(e => [
+      new Date(e.date).toLocaleDateString(),
+      e.organization,
+      e.description.substring(0, 40) + (e.description.length > 40 ? '...' : ''),
+      formatHours(e.hours),
+      e.status.charAt(0).toUpperCase() + e.status.slice(1)
+    ]);
+
+    autoTable(doc, {
+      startY: 90,
+      head: [['Date', 'Organization', 'Description', 'Hours', 'Status']],
+      body: tableData,
+      theme: 'striped',
+      headStyles: { fillColor: [134, 31, 65], textColor: [255, 255, 255] },
+      styles: { fontSize: 9 },
+      columnStyles: {
+        0: { cellWidth: 25 },
+        1: { cellWidth: 35 },
+        2: { cellWidth: 70 },
+        3: { cellWidth: 20 },
+        4: { cellWidth: 25 }
+      }
+    });
+
+    // Add detailed entries on new pages if there are reflections
+    const entriesWithReflections = studentEntries.filter(e => e.reflection && e.reflection.trim().length > 0);
+    if (entriesWithReflections.length > 0) {
+      doc.addPage();
+      doc.setFontSize(16);
+      doc.setTextColor(134, 31, 65);
+      doc.text('Detailed Reflections', 14, 20);
+
+      let yPos = 30;
+      entriesWithReflections.forEach((entry, idx) => {
+        if (yPos > 250) {
+          doc.addPage();
+          yPos = 20;
+        }
+
+        doc.setFontSize(12);
+        doc.setTextColor(0, 0, 0);
+        doc.setFont(undefined, 'bold');
+        doc.text(`${new Date(entry.date).toLocaleDateString()} - ${entry.organization}`, 14, yPos);
+
+        doc.setFont(undefined, 'normal');
+        doc.setFontSize(10);
+        yPos += 6;
+        doc.text(`Hours: ${formatHours(entry.hours)} | Status: ${entry.status}`, 14, yPos);
+
+        yPos += 6;
+        doc.setTextColor(117, 120, 123);
+        const reflectionLines = doc.splitTextToSize(`Reflection: ${entry.reflection}`, 180);
+        doc.text(reflectionLines, 14, yPos);
+        yPos += reflectionLines.length * 5 + 10;
+      });
+    }
+
+    // Save the PDF
+    const filename = `volunteer-report-${user?.id ?? 'student'}-${new Date().toISOString().slice(0,10)}.pdf`;
+    doc.save(filename);
+  };
+
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#fef5f0', width: '100vw', position: 'absolute', left: 0, top: 0, overflowX: 'hidden' }}>
       <div className="max-w-6xl mx-auto p-6">
@@ -197,10 +297,34 @@ export default function StudentDashboard() {
           <div>
             <h1 className="text-3xl font-bold" style={{ color: '#861F41' }}>
               {user?.name ? `${user.name}'s Dashboard` : 'Student Dashboard'}
+              {readOnlyMode && <span className="text-lg ml-2" style={{ color: '#E5751F' }}>(Parent View)</span>}
             </h1>
             <div className="text-sm mt-1" style={{ color: '#75787b' }}>
               {user?.email ?? ''}
             </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setReadOnlyMode(!readOnlyMode)}
+              className="px-4 py-2 rounded-md text-white font-medium transition-colors"
+              style={{ backgroundColor: readOnlyMode ? '#75787b' : '#861F41' }}
+            >
+              {readOnlyMode ? 'Switch to Student Mode' : 'Switch to Parent View'}
+            </button>
+            <button
+              onClick={() => router.push('/')}
+              className="px-4 py-2 rounded-md bg-white border-2 font-medium transition-colors hover:bg-gray-50"
+              style={{ borderColor: '#861F41', color: '#861F41' }}
+            >
+              ← Back
+            </button>
+            <button
+              onClick={() => void logout()}
+              className="px-4 py-2 rounded-md bg-white border-2 font-medium transition-colors hover:bg-gray-50"
+              style={{ borderColor: '#E5751F', color: '#E5751F' }}
+            >
+              Sign Out
+            </button>
           </div>
         </div>
 
@@ -227,7 +351,7 @@ export default function StudentDashboard() {
           </div>
         </div>
 
-        {/* Export CSV button placed above the add-entry form */}
+        {/* Export buttons placed above the add-entry form */}
         <div className="mb-6 flex items-center gap-3">
           <button
             onClick={exportCsv}
@@ -239,12 +363,30 @@ export default function StudentDashboard() {
           >
             Export CSV
           </button>
+          <button
+            onClick={exportPdf}
+            disabled={!studentEntries || studentEntries.length === 0}
+            className="px-4 py-2 rounded-md text-white font-medium transition-colors"
+            style={{ backgroundColor: studentEntries && studentEntries.length > 0 ? '#E5751F' : '#9ca3af' }}
+            onMouseEnter={(e) => { if (studentEntries && studentEntries.length > 0) e.currentTarget.style.backgroundColor = '#d15c0a'; }}
+            onMouseLeave={(e) => { if (studentEntries && studentEntries.length > 0) e.currentTarget.style.backgroundColor = '#E5751F'; }}
+          >
+            Export PDF
+          </button>
           <div className="text-sm" style={{ color: '#75787b' }}>
-            Download a CSV of your volunteer entries.
+            Download your volunteer entries report.
           </div>
         </div>
 
-        <EntryForm onAdd={handleAddEntry} submitting={submitting} />
+        {!readOnlyMode && <EntryForm onAdd={handleAddEntry} submitting={submitting} />}
+
+        {readOnlyMode && (
+          <div className="p-6 rounded-lg shadow-lg mb-8" style={{ backgroundColor: '#fff3cd', borderLeft: '4px solid #E5751F' }}>
+            <p className="text-sm" style={{ color: '#856404' }}>
+              <strong>Parent View:</strong> You are viewing this dashboard in read-only mode. You cannot add, edit, or delete volunteer entries.
+            </p>
+          </div>
+        )}
 
         <div className="p-6 rounded-lg shadow-lg" style={{ backgroundColor: '#ffffff', borderLeft: '4px solid #E5751F' }}>
           <h2 className="text-xl font-semibold mb-4" style={{ color: '#E5751F' }}>My Volunteer Entries</h2>
@@ -274,6 +416,11 @@ export default function StudentDashboard() {
                       <span>{formatHours(entry.hours)} hours</span>
                       <span>{new Date(entry.date).toLocaleDateString()}</span>
                     </div>
+                    {entry.reflection && (
+                      <p className="mt-2 text-sm" style={{ color: '#000000' }}>
+                        <span className="font-medium">Reflection:</span> {entry.reflection}
+                      </p>
+                    )}
                     {entry.notes && (
                       <p className="mt-2 text-sm italic" style={{ color: '#000000' }}>
                         Note: {entry.notes}
@@ -294,11 +441,12 @@ export default function StudentDashboard() {
  * Small inline component for adding a new entry (keeps the page self-contained).
  * This is client-side only and appends to local state; server-side saving is not included here.
  */
-function EntryForm({ onAdd, submitting }: { onAdd: (payload: { organization: string; description: string; hours: number; date: string }) => Promise<void>, submitting?: boolean }) {
+function EntryForm({ onAdd, submitting }: { onAdd: (payload: { organization: string; description: string; hours: number; date: string; reflection?: string }) => Promise<void>, submitting?: boolean }) {
   const [organization, setOrganization] = useState('');
   const [description, setDescription] = useState('');
   const [hours, setHours] = useState('');
   const [date, setDate] = useState('');
+  const [reflection, setReflection] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -322,12 +470,14 @@ function EntryForm({ onAdd, submitting }: { onAdd: (payload: { organization: str
         description: description.trim(),
         hours: hoursNum,
         date,
+        reflection: reflection.trim() || undefined,
       });
       // clear form on success
       setOrganization('');
       setDescription('');
       setHours('');
       setDate('');
+      setReflection('');
     } catch (err) {
       setLocalError((err as any)?.message ?? 'Failed to submit entry');
     }
@@ -339,21 +489,25 @@ function EntryForm({ onAdd, submitting }: { onAdd: (payload: { organization: str
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium mb-1" style={{ color: '#000000' }}>Organization</label>
-          <input value={organization} onChange={(e) => setOrganization(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white" required />
+          <input value={organization} onChange={(e) => setOrganization(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-black" required />
         </div>
         <div>
           <label className="block text-sm font-medium mb-1" style={{ color: '#000000' }}>Description</label>
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white" rows={3} required />
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-black" rows={3} required />
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium mb-1" style={{ color: '#000000' }}>Hours</label>
-            <input type="number" step="0.5" value={hours} onChange={(e) => setHours(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white" required />
+            <input type="number" step="0.5" value={hours} onChange={(e) => setHours(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-black" required />
           </div>
           <div>
             <label className="block text-sm font-medium mb-1" style={{ color: '#000000' }}>Date</label>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white" required />
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-black" required />
           </div>
+        </div>
+        <div>
+          <label className="block text-sm font-medium mb-1" style={{ color: '#000000' }}>Reflection (Optional)</label>
+          <textarea value={reflection} onChange={(e) => setReflection(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-black" rows={3} placeholder="Reflect on your volunteer experience..." />
         </div>
 
         {localError && <div className="text-sm text-red-600">{localError}</div>}

@@ -71,8 +71,23 @@ def create_account(request):
     if not password:
         return JsonResponse({"error": "password is required"}, status=400)
 
+    # Enhanced password strength requirements
     if len(password) < 8:
         return JsonResponse({"error": "password must be at least 8 characters"}, status=400)
+
+    if not any(c.isupper() for c in password):
+        return JsonResponse({"error": "password must contain at least one uppercase letter"}, status=400)
+
+    if not any(c.islower() for c in password):
+        return JsonResponse({"error": "password must contain at least one lowercase letter"}, status=400)
+
+    if not any(c.isdigit() for c in password):
+        return JsonResponse({"error": "password must contain at least one number"}, status=400)
+
+    # Check for special characters
+    special_chars = "!@#$%^&*()_+-=[]{}|;:,.<>?"
+    if not any(c in special_chars for c in password):
+        return JsonResponse({"error": "password must contain at least one special character (!@#$%^&*()_+-=[]{}|;:,.<>?)"}, status=400)
 
     # Optional fields for creating Student
     first_name = (payload.get("first_name") or "").strip() or None
@@ -408,6 +423,7 @@ def teacher_entries(request):
             "hours",
             "date",
             "notes",
+            "reflection",
             "verified",
         )
     )
@@ -432,6 +448,7 @@ def teacher_entries(request):
             "status": "approved" if r["verified"] and not (r["notes"] or "").lower().__contains__("rejected")
                       else ("rejected" if r["verified"] else "pending"),
             "notes": r["notes"] or "",
+            "reflection": r.get("reflection") or "",
           })
     return JsonResponse({"entries": data}, status=200, safe=False)
 
@@ -441,7 +458,7 @@ def teacher_entries(request):
 def api_student_create_entry(request):
     """
     POST /api/student/entries
-    Body: { organization, description, hours, date }
+    Body: { organization, description, hours, date, reflection }
     - Requires a logged-in student in request.session['user'] with role == 'student'
     - Creates a new row in volunteer_hours and returns the created entry as JSON (same shape as api_teacher_entries)
     """
@@ -461,6 +478,7 @@ def api_student_create_entry(request):
     description = (payload.get('description') or '').strip()
     hours_raw = payload.get('hours')
     date_str = payload.get('date')
+    reflection = (payload.get('reflection') or '').strip()
 
     if not organization or not description or hours_raw in (None, '') or not date_str:
         return HttpResponseBadRequest("organization, description, hours, and date are required")
@@ -490,6 +508,7 @@ def api_student_create_entry(request):
                 hours=hours,
                 date=date_obj,
                 notes='',
+                reflection=reflection or '',
                 verified=False
             )
     except Exception as e:
@@ -510,9 +529,85 @@ def api_student_create_entry(request):
         'date': v.date.isoformat(),
         'status': 'approved' if v.verified else 'pending',
         'notes': v.notes or '',
+        'reflection': v.reflection or '',
         'verifiedBy': None,
     }
     return JsonResponse(resp, status=201)
+
+
+@csrf_exempt
+def api_student_update_entry(request, log_id):
+    """
+    PUT/PATCH /api/student/entries/<log_id>
+    Body: { organization, description, hours, date, reflection } (all optional)
+    - Requires a logged-in student in request.session['user'] with role == 'student'
+    - Updates an existing volunteer_hours entry
+    - Student can only update their own entries
+    """
+    if request.method not in ('PUT', 'PATCH'):
+        return HttpResponseNotAllowed(permitted_methods=['PUT', 'PATCH'])
+
+    # Check session user
+    user = request.session.get('user')
+    if not user:
+        return JsonResponse({'error': 'Authentication required'}, status=401)
+    if user.get('role') != 'student':
+        return JsonResponse({'error': 'Only students may update entries'}, status=403)
+
+    try:
+        payload = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        return HttpResponseBadRequest("Invalid JSON body")
+
+    student_id = int(user.get('id'))
+
+    # Find the entry and verify it belongs to this student
+    try:
+        entry = VolunteerHours.objects.get(log_id=log_id, student_id=student_id)
+    except VolunteerHours.DoesNotExist:
+        return JsonResponse({'error': 'Entry not found or access denied'}, status=404)
+
+    # Update fields if provided
+    if 'organization' in payload:
+        entry.organization = (payload.get('organization') or '').strip()
+    if 'description' in payload:
+        entry.activity = (payload.get('description') or '').strip()
+    if 'hours' in payload:
+        try:
+            entry.hours = Decimal(str(payload.get('hours')))
+        except Exception:
+            return HttpResponseBadRequest("Invalid hours value")
+    if 'date' in payload:
+        try:
+            entry.date = datetime.date.fromisoformat(payload.get('date'))
+        except Exception:
+            return HttpResponseBadRequest("Invalid date format; expected YYYY-MM-DD")
+    if 'reflection' in payload:
+        entry.reflection = (payload.get('reflection') or '').strip()
+
+    try:
+        entry.save()
+    except Exception as e:
+        return JsonResponse({'error': 'failed to update entry', 'detail': str(e)}, status=500)
+
+    # Build response
+    student = Student.objects.filter(student_id=student_id).first()
+    student_name = student.full_name() if student else ''
+
+    resp = {
+        'id': entry.log_id,
+        'student_id': entry.student_id,
+        'studentName': student_name,
+        'organization': entry.organization or '',
+        'description': entry.activity or '',
+        'hours': float(entry.hours),
+        'date': entry.date.isoformat(),
+        'status': 'approved' if entry.verified else 'pending',
+        'notes': entry.notes or '',
+        'reflection': entry.reflection or '',
+        'verifiedBy': None,
+    }
+    return JsonResponse(resp, status=200)
 
 
 @require_GET
@@ -540,3 +635,197 @@ def check_email(request):
     if email[-3:] == "edu":
         eduemail = True
     return JsonResponse({"in_use": in_use, "eduemail": eduemail}, status=200)
+
+
+# ========== ADMIN ENDPOINTS ==========
+
+def require_supervisor_or_admin(view_func):
+    """
+    Decorator to require supervisor or admin role for access
+    """
+    def wrapper(request, *args, **kwargs):
+        user = request.session.get('user')
+        if not user:
+            return JsonResponse({'error': 'Authentication required'}, status=401)
+
+        # Check if user is a supervisor (role-based access control)
+        user_role = user.get('role', '')
+        if user_role not in ['supervisor', 'admin']:
+            return JsonResponse({'error': 'Access denied. Supervisor or admin role required.'}, status=403)
+
+        return view_func(request, *args, **kwargs)
+    return wrapper
+
+
+@csrf_exempt
+@require_GET
+@require_supervisor_or_admin
+def api_admin_list_users(request):
+    """
+    GET /api/admin/users
+    Returns list of all users (students and supervisors) with their account info
+    Requires admin/supervisor role
+    """
+    user = request.session.get('user')
+    if not user:
+        return JsonResponse({'error': 'Authentication required'}, status=401)
+
+    # Get all students with accounts
+    students = Student.objects.select_related().all()
+    supervisors = Supervisor.objects.select_related().all()
+
+    users_list = []
+
+    for student in students:
+        account = UserAccount.objects.filter(student=student).first()
+        users_list.append({
+            'id': student.student_id,
+            'type': 'student',
+            'firstName': student.first_name,
+            'lastName': student.last_name,
+            'email': student.email or '',
+            'phone': student.phone or '',
+            'gradeLevel': student.grade_level,
+            'hasAccount': account is not None,
+            'isActive': account.is_active if account else False,
+            'createdAt': student.created_at.isoformat() if student.created_at else None
+        })
+
+    for supervisor in supervisors:
+        account = UserAccount.objects.filter(supervisor=supervisor).first()
+        users_list.append({
+            'id': supervisor.supervisor_id,
+            'type': 'supervisor',
+            'firstName': supervisor.first_name,
+            'lastName': supervisor.last_name,
+            'email': supervisor.email or '',
+            'phone': supervisor.phone or '',
+            'hasAccount': account is not None,
+            'isActive': account.is_active if account else False,
+            'createdAt': supervisor.created_at.isoformat() if supervisor.created_at else None
+        })
+
+    return JsonResponse({'users': users_list}, status=200)
+
+
+@csrf_exempt
+@require_supervisor_or_admin
+def api_admin_delete_user(request, user_id):
+    """
+    DELETE /api/admin/users/<user_id>?type=student|supervisor
+    Deletes a user account and optionally the student/supervisor record
+    Requires admin/supervisor role
+    """
+    if request.method != 'DELETE':
+        return HttpResponseNotAllowed(['DELETE'])
+
+    user = request.session.get('user')
+    if not user:
+        return JsonResponse({'error': 'Authentication required'}, status=401)
+
+    user_type = request.GET.get('type', 'student')
+
+    try:
+        with transaction.atomic():
+            if user_type == 'student':
+                student = Student.objects.filter(student_id=user_id).first()
+                if not student:
+                    return JsonResponse({'error': 'Student not found'}, status=404)
+
+                # Delete associated account first
+                UserAccount.objects.filter(student=student).delete()
+
+            elif user_type == 'supervisor':
+                supervisor = Supervisor.objects.filter(supervisor_id=user_id).first()
+                if not supervisor:
+                    return JsonResponse({'error': 'Supervisor not found'}, status=404)
+
+                UserAccount.objects.filter(supervisor=supervisor).delete()
+            else:
+                return JsonResponse({'error': 'Invalid user type'}, status=400)
+
+            return JsonResponse({'success': True, 'message': 'User account deleted'}, status=200)
+
+    except Exception as e:
+        logger.exception("Failed to delete user: %s", e)
+        return JsonResponse({'error': 'Failed to delete user', 'detail': str(e)}, status=500)
+
+
+@csrf_exempt
+@require_POST
+@require_supervisor_or_admin
+def api_admin_update_user(request, user_id):
+    """
+    PATCH /api/admin/users/<user_id>?type=student|supervisor
+    Body: { firstName, lastName, email, phone, gradeLevel (student only), isActive }
+    Updates user information
+    Requires admin/supervisor role
+    """
+    user = request.session.get('user')
+    if not user:
+        return JsonResponse({'error': 'Authentication required'}, status=401)
+
+    try:
+        payload = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        return HttpResponseBadRequest("Invalid JSON body")
+
+    user_type = request.GET.get('type', 'student')
+
+    try:
+        with transaction.atomic():
+            if user_type == 'student':
+                student = Student.objects.filter(student_id=user_id).first()
+                if not student:
+                    return JsonResponse({'error': 'Student not found'}, status=404)
+
+                # Update student fields
+                if 'firstName' in payload:
+                    student.first_name = payload['firstName']
+                if 'lastName' in payload:
+                    student.last_name = payload['lastName']
+                if 'email' in payload:
+                    student.email = payload['email']
+                if 'phone' in payload:
+                    student.phone = payload['phone']
+                if 'gradeLevel' in payload:
+                    student.grade_level = payload['gradeLevel']
+
+                student.save()
+
+                # Update account active status
+                if 'isActive' in payload:
+                    account = UserAccount.objects.filter(student=student).first()
+                    if account:
+                        account.is_active = payload['isActive']
+                        account.save()
+
+            elif user_type == 'supervisor':
+                supervisor = Supervisor.objects.filter(supervisor_id=user_id).first()
+                if not supervisor:
+                    return JsonResponse({'error': 'Supervisor not found'}, status=404)
+
+                if 'firstName' in payload:
+                    supervisor.first_name = payload['firstName']
+                if 'lastName' in payload:
+                    supervisor.last_name = payload['lastName']
+                if 'email' in payload:
+                    supervisor.email = payload['email']
+                if 'phone' in payload:
+                    supervisor.phone = payload['phone']
+
+                supervisor.save()
+
+                if 'isActive' in payload:
+                    account = UserAccount.objects.filter(supervisor=supervisor).first()
+                    if account:
+                        account.is_active = payload['isActive']
+                        account.save()
+            else:
+                return JsonResponse({'error': 'Invalid user type'}, status=400)
+
+            return JsonResponse({'success': True, 'message': 'User updated successfully'}, status=200)
+
+    except Exception as e:
+        logger.exception("Failed to update user: %s", e)
+        return JsonResponse({'error': 'Failed to update user', 'detail': str(e)}, status=500)

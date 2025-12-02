@@ -202,7 +202,7 @@ export default function SignupPage() {
                 }}
                 onBlur={handleEmailBlur}
                 required
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white text-black"
                 placeholder="you@example.edu"
                 aria-describedby="email-status"
               />
@@ -235,7 +235,7 @@ export default function SignupPage() {
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   required
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white text-black"
                   placeholder="First name"
                 />
               </div>
@@ -247,7 +247,7 @@ export default function SignupPage() {
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   required
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white text-black"
                   placeholder="Last name"
                 />
               </div>
@@ -263,7 +263,7 @@ export default function SignupPage() {
                   min={0}
                   value={gradeLevel}
                   onChange={(e) => setGradeLevel(e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white text-black"
                   placeholder="e.g. 10"
                 />
               </div>
@@ -274,7 +274,7 @@ export default function SignupPage() {
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white text-black"
                   placeholder="(555) 555-5555"
                 />
               </div>
@@ -288,7 +288,7 @@ export default function SignupPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full pr-12 px-4 py-3 border border-gray-300 rounded-lg bg-white"
+                className="w-full pr-12 px-4 py-3 border border-gray-300 rounded-lg bg-white text-black"
                 placeholder="Choose a strong password"
                 aria-describedby="password-requirements"
                 aria-invalid={Boolean(error && error.toLowerCase().includes('password'))}
@@ -326,7 +326,7 @@ export default function SignupPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white text-black"
                 placeholder="Re-type your password"
               />
             </div>

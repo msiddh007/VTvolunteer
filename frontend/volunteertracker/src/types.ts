@@ -9,6 +9,7 @@ export interface VolunteerEntry {
   status: 'pending' | 'approved' | 'rejected';
   verifiedBy?: string;
   notes?: string;
+  reflection?: string;
 }
 
 export interface StudentStats {
