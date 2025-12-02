@@ -378,6 +378,52 @@ export default function StudentDashboard() {
           </div>
         </div>
 
+        {/* Scholarship Committee Section */}
+        <div className="p-6 rounded-lg shadow-lg mb-8" style={{ backgroundColor: '#ffffff', borderLeft: '4px solid #861F41' }}>
+          <h2 className="text-xl font-semibold mb-2" style={{ color: '#861F41' }}>Scholarship Committees</h2>
+          <p className="text-sm mb-4" style={{ color: '#75787b' }}>
+            Send your volunteer hour reports to scholarship committees below.
+          </p>
+          
+          <div className="space-y-3">
+            {[
+              { name: 'National Merit Scholarship Program', email: 'applications@nationalmerit.org', description: 'Academic excellence and community service' },
+              { name: 'Coca-Cola Scholars Foundation', email: 'scholars@coca-cola.com', description: 'Leadership and service-oriented students' },
+              { name: 'Gates Scholarship', email: 'scholars@gatesfoundation.org', description: 'Exceptional minority students' },
+              { name: 'Dell Scholars Program', email: 'dellscholars@michaelandsusan.org', description: 'Students overcoming significant obstacles' },
+              { name: 'Elks National Foundation', email: 'scholars@elks.org', description: 'Leadership, scholarship, and financial need' },
+              { name: 'Jack Kent Cooke Foundation', email: 'scholars@jkcf.org', description: 'High-achieving students with financial need' },
+              { name: 'Horatio Alger Association', email: 'scholarships@horatioalger.org', description: 'Students who have overcome adversity' },
+              { name: 'AXA Achievement Scholarship', email: 'info@axaachievement.com', description: 'Students who demonstrate ambition and drive' },
+              { name: 'Davidson Fellows Scholarship', email: 'fellows@davidsongifted.org', description: 'Extraordinary young people' },
+              { name: 'Ron Brown Scholar Program', email: 'info@ronbrown.org', description: 'African American students demonstrating leadership' },
+              { name: 'QuestBridge National College Match', email: 'questions@questbridge.org', description: 'High-achieving, low-income students' },
+              { name: 'The Dream.US Scholarship', email: 'info@thedream.us', description: 'DREAMers with DACA or TPS status' },
+            ].map((scholarship, idx) => (
+              <div key={idx} className="border border-gray-200 p-4 rounded-md hover:shadow-md transition-shadow">
+                <div className="flex justify-between items-start mb-2">
+                  <div className="flex-1">
+                    <h3 className="font-semibold text-base" style={{ color: '#861F41' }}>{scholarship.name}</h3>
+                    <p className="text-sm mt-1" style={{ color: '#75787b' }}>{scholarship.description}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 mt-2">
+                  <svg className="w-4 h-4" style={{ color: '#E5751F' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                  </svg>
+                  <a 
+                    href={`mailto:${scholarship.email}`}
+                    className="text-sm hover:underline"
+                    style={{ color: '#E5751F' }}
+                  >
+                    {scholarship.email}
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {!readOnlyMode && <EntryForm onAdd={handleAddEntry} submitting={submitting} />}
 
         {readOnlyMode && (
